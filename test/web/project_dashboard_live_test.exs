@@ -382,4 +382,26 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       refute Enum.any?(options, &(&1.label == "Mine"))
     end
   end
+
+  # Max's boss, 2026-12-01: the board used to be a fixed-size box that shrank
+  # (rows cut mid-line) or floated with space around it.
+  describe "the viewed board" do
+    test "grows with its widgets: exactly their rows, no fixed height, no edit chrome", %{
+      conn: conn
+    } do
+      {:ok, d} = Dashboards.create(%{title: "Ops Board", scope: "system"})
+      {:ok, d} = Dashboards.add_widget(d, "core.note")
+      [%{"id" => note}] = d.layout
+      {:ok, d} = Dashboards.resize_widget(d, note, "l1", 16, 10)
+
+      {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => d.uuid})
+
+      # The note's 10 rows, at a real 25px each — no spare drop rows when
+      # viewed, and no 80vh box around it.
+      assert html =~ "grid-template-rows: repeat(10, 25px)"
+      refute html =~ "80vh"
+      refute html =~ "pk-widget-chrome"
+      refute html =~ "pk-drag-handle"
+    end
+  end
 end

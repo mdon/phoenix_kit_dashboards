@@ -18,7 +18,7 @@ msgid_plural "%{count} widgets"
 msgstr[0] "%{count} widget"
 msgstr[1] "%{count} widgets"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:407
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "A dashboard needs at least one layout."
 msgstr "A dashboard needs at least one layout."
@@ -33,23 +33,23 @@ msgstr "A free-text note for reminders, links, or context — Markdown supported
 msgid "Actions"
 msgstr "Actions"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:163
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:168
 #, elixir-autogen, elixir-format
 msgid "Add a layout (copies the current one)"
 msgstr "Add a layout (copies the current one)"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:164
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:169
 #, elixir-autogen, elixir-format
 msgid "Add layout"
 msgstr "Add layout"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:74
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:328
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:79
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:342
 #, elixir-autogen, elixir-format
 msgid "Add widgets from the panel on the right."
 msgstr "Add widgets from the panel on the right."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1122
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1139
 #, elixir-autogen, elixir-format
 msgid "Allow smaller than recommended"
 msgstr "Allow smaller than recommended"
@@ -64,12 +64,12 @@ msgstr "Analog"
 msgid "Body"
 msgstr "Body"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:543
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:560
 #, elixir-autogen, elixir-format
 msgid "Bring to front"
 msgstr "Bring to front"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:978
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:995
 #, elixir-autogen, elixir-format
 msgid "Built-in"
 msgstr "Built-in"
@@ -79,13 +79,13 @@ msgstr "Built-in"
 msgid "By role"
 msgstr "By role"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1153
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1170
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:346
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Cancel"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:938
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:955
 #, elixir-autogen, elixir-format
 msgid "Click to add, or drag onto the dashboard"
 msgstr "Click to add, or drag onto the dashboard"
@@ -105,17 +105,18 @@ msgstr "Clone"
 msgid "Cloning…"
 msgstr "Cloning…"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:920
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:937
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Close"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1108
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1125
 #, elixir-autogen, elixir-format
 msgid "Column"
 msgstr "Column"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:224
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:223
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:233
 #, elixir-autogen, elixir-format
 msgid "Columns"
 msgstr "Columns"
@@ -125,7 +126,7 @@ msgstr "Columns"
 msgid "Compact (counts)"
 msgstr "Compact (counts)"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:950
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:952
 #, elixir-autogen, elixir-format
 msgid "Could not add widget."
 msgstr "Could not add widget."
@@ -170,12 +171,12 @@ msgstr "Create your first dashboard"
 msgid "Current time — normal, digital or analog, with a per-clock timezone."
 msgstr "Current time — normal, digital or analog, with a per-clock timezone."
 
-#: lib/phoenix_kit_dashboards.ex:315
+#: lib/phoenix_kit_dashboards.ex:339
 #, elixir-autogen, elixir-format
 msgid "Dashboard Builder"
 msgstr "Dashboard Builder"
 
-#: lib/phoenix_kit_dashboards.ex:314
+#: lib/phoenix_kit_dashboards.ex:338
 #, elixir-autogen, elixir-format
 msgid "Dashboard Settings"
 msgstr "Dashboard Settings"
@@ -185,21 +186,21 @@ msgstr "Dashboard Settings"
 msgid "Dashboard deleted."
 msgstr "Dashboard deleted."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:119
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:124
 #, elixir-autogen, elixir-format
 msgid "Dashboard layouts"
 msgstr "Dashboard layouts"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:128
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:197
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:960
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:130
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:199
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:962
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:78
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Dashboard not found."
 msgstr "Dashboard not found."
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1054
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1056
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Dashboard settings"
@@ -210,8 +211,8 @@ msgstr "Dashboard settings"
 msgid "Dashboard updated."
 msgstr "Dashboard updated."
 
-#: lib/phoenix_kit_dashboards.ex:312
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:139
+#: lib/phoenix_kit_dashboards.ex:336
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:141
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:44
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:37
 #: lib/phoenix_kit_dashboards/web/places_live.ex:66
@@ -221,7 +222,7 @@ msgstr "Dashboard updated."
 msgid "Dashboards"
 msgstr "Dashboards"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:206
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:211
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "Delete"
@@ -232,7 +233,7 @@ msgstr "Delete"
 msgid "Delete this dashboard?"
 msgstr "Delete this dashboard?"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:200
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:205
 #, elixir-autogen, elixir-format
 msgid "Delete this layout? Its placements are removed; the widgets stay available in the other layouts."
 msgstr "Delete this layout? Its placements are removed; the widgets stay available in the other layouts."
@@ -252,17 +253,17 @@ msgstr "Detailed (table)"
 msgid "Digital"
 msgstr "Digital"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:687
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:704
 #, elixir-autogen, elixir-format
 msgid "Drag to move"
 msgstr "Drag to move"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:603
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:620
 #, elixir-autogen, elixir-format
 msgid "Drag to resize"
 msgstr "Drag to resize"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1126
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1143
 #, elixir-autogen, elixir-format
 msgid "Drops this widget's minimum size to 1×1 — it may render cramped below the recommended size."
 msgstr "Drops this widget's minimum size to 1×1 — it may render cramped below the recommended size."
@@ -278,18 +279,13 @@ msgstr "Edit"
 msgid "Empty note — open settings to add text."
 msgstr "Empty note — open settings to add text."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:248
-#, elixir-autogen, elixir-format
-msgid "Fit this screen"
-msgstr "Fit this screen"
-
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Fixed once the dashboard is created."
 msgstr "Fixed once the dashboard is created."
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1084
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:275
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1086
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:279
 #: lib/phoenix_kit_dashboards/web/slot_components.ex:113
 #, elixir-autogen, elixir-format
 msgid "Full screen"
@@ -305,13 +301,8 @@ msgstr "Grid"
 msgid "Grid (responsive)"
 msgstr "Grid (responsive)"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:214
-#, elixir-autogen, elixir-format
-msgid "Grid size (columns × rows)"
-msgstr "Grid size (columns × rows)"
-
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1062
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1097
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1079
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1114
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Height"
@@ -326,8 +317,8 @@ msgstr "Items"
 msgid "Label"
 msgstr "Label"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:181
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:182
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:186
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:187
 #, elixir-autogen, elixir-format
 msgid "Layout settings"
 msgstr "Layout settings"
@@ -344,12 +335,12 @@ msgid "Module"
 msgstr "Module"
 
 #: lib/phoenix_kit_dashboards/widgets.ex:37
-#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:151
+#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:147
 #, elixir-autogen, elixir-format
 msgid "Module stats"
 msgstr "Module stats"
 
-#: lib/phoenix_kit_dashboards.ex:313
+#: lib/phoenix_kit_dashboards.ex:337
 #, elixir-autogen, elixir-format
 msgid "New Dashboard"
 msgstr "New Dashboard"
@@ -370,7 +361,7 @@ msgstr "New dashboard title"
 msgid "No dashboards yet."
 msgstr "No dashboards yet."
 
-#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:105
+#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:101
 #, elixir-autogen, elixir-format
 msgid "No stats — pick a module in this widget's settings."
 msgstr "No stats — pick a module in this widget's settings."
@@ -390,7 +381,7 @@ msgstr "Note"
 msgid "Open"
 msgstr "Open"
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:280
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "Open in Dashboards"
 msgstr "Open in Dashboards"
@@ -410,31 +401,26 @@ msgstr "Pixel"
 msgid "Pixel (free canvas)"
 msgstr "Pixel (free canvas)"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:969
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:971
 #, elixir-autogen, elixir-format
 msgid "Reloaded — this dashboard was just edited elsewhere."
 msgstr "Reloaded — this dashboard was just edited elsewhere."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:586
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:603
 #: lib/phoenix_kit_dashboards/web/places_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Remove"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:584
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:601
 #, elixir-autogen, elixir-format
 msgid "Remove this widget?"
 msgstr "Remove this widget?"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:191
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:196
 #, elixir-autogen, elixir-format
 msgid "Rename"
 msgstr "Rename"
-
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:243
-#, elixir-autogen, elixir-format
-msgid "Resize this layout's grid to match the screen you're viewing on"
-msgstr "Resize this layout's grid to match the screen you're viewing on"
 
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:339
 #: lib/phoenix_kit_dashboards/web/places_live.ex:399
@@ -442,23 +428,18 @@ msgstr "Resize this layout's grid to match the screen you're viewing on"
 msgid "Role"
 msgstr "Role"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1116
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1133
 #, elixir-autogen, elixir-format
 msgid "Row"
 msgstr "Row"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:234
-#, elixir-autogen, elixir-format
-msgid "Rows"
-msgstr "Rows"
-
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1161
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1178
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Save"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1158
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1175
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "Saving…"
@@ -469,12 +450,12 @@ msgstr "Saving…"
 msgid "Select a module…"
 msgstr "Select a module…"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:554
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:571
 #, elixir-autogen, elixir-format
 msgid "Send to back"
 msgstr "Send to back"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:575
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:592
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Settings"
@@ -484,7 +465,7 @@ msgstr "Settings"
 msgid "Shared"
 msgstr "Shared"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:256
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:252
 #, elixir-autogen, elixir-format
 msgid "Show grid"
 msgstr "Show grid"
@@ -499,27 +480,27 @@ msgstr "Show the config/stats map any PhoenixKit module exposes via get_config/0
 msgid "Show timezone"
 msgstr "Show timezone"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1045
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1062
 #, elixir-autogen, elixir-format
 msgid "Size"
 msgstr "Size"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1044
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1061
 #, elixir-autogen, elixir-format
 msgid "Size & position (px)"
 msgstr "Size & position (px)"
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:297
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "The linked dashboard no longer exists."
 msgstr "The linked dashboard no longer exists."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:327
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:341
 #, elixir-autogen, elixir-format
 msgid "This dashboard has no widgets yet."
 msgstr "This dashboard has no widgets yet."
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:800
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:802
 #, elixir-autogen, elixir-format
 msgid "This dashboard was deleted."
 msgstr "This dashboard was deleted."
@@ -529,7 +510,7 @@ msgstr "This dashboard was deleted."
 msgid "This dashboard was just edited elsewhere — please try again."
 msgstr "This dashboard was just edited elsewhere — please try again."
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:596
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:598
 #, elixir-autogen, elixir-format
 msgid "This widget is not available to you."
 msgstr "This widget is not available to you."
@@ -544,12 +525,12 @@ msgstr "Time format"
 msgid "Timezone"
 msgstr "Timezone"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1132
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1149
 #, elixir-autogen, elixir-format
 msgid "Tip: drag the bottom-right corner to resize."
 msgstr "Tip: drag the bottom-right corner to resize."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1134
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1151
 #, elixir-autogen, elixir-format
 msgid "Tip: drag the widget by its grip to any cell; drag the bottom-right corner to resize."
 msgstr "Tip: drag the widget by its grip to any cell; drag the bottom-right corner to resize."
@@ -560,7 +541,7 @@ msgstr "Tip: drag the widget by its grip to any cell; drag the bottom-right corn
 msgid "Title"
 msgstr "Title"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:762
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:779
 #, elixir-autogen, elixir-format
 msgid "Unknown widget"
 msgstr "Unknown widget"
@@ -571,8 +552,8 @@ msgstr "Unknown widget"
 msgid "Untitled Dashboard"
 msgstr "Untitled Dashboard"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:566
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1037
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:583
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1054
 #, elixir-autogen, elixir-format
 msgid "View"
 msgstr "View"
@@ -582,54 +563,54 @@ msgstr "View"
 msgid "Visibility"
 msgstr "Visibility"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:914
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:931
 #, elixir-autogen, elixir-format
 msgid "Widget catalog"
 msgstr "Widget catalog"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1018
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1035
 #, elixir-autogen, elixir-format
 msgid "Widget settings"
 msgstr "Widget settings"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1098
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1100
 #, elixir-autogen, elixir-format
 msgid "Widgets"
 msgstr "Widgets"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1054
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1089
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1071
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1106
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Width"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1069
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1086
 #, elixir-autogen, elixir-format
 msgid "X"
 msgstr "X"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1076
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1093
 #, elixir-autogen, elixir-format
 msgid "Y"
 msgstr "Y"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:150
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:228
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:152
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "You do not have access to this dashboard."
 msgstr "You do not have access to this dashboard."
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:785
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:787
 #, elixir-autogen, elixir-format
 msgid "You no longer have access to this dashboard."
 msgstr "You no longer have access to this dashboard."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:566
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:583
 #, elixir-autogen, elixir-format
 msgid "click to cycle"
 msgstr "click to cycle"
 
-#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:129
+#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:125
 #, elixir-autogen, elixir-format
 msgid "more"
 msgstr "more"
@@ -649,12 +630,12 @@ msgstr "role"
 msgid "shared"
 msgstr "shared"
 
-#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:141
+#: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:137
 #, elixir-autogen, elixir-format
 msgid "stats"
 msgstr "stats"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:769
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:786
 #, elixir-autogen, elixir-format
 msgid "unavailable (module disabled or access restricted)."
 msgstr "unavailable (module disabled or access restricted)."
@@ -690,7 +671,7 @@ msgstr "A personal dashboard can't be shown to other people. Pick a shared one."
 msgid "A role"
 msgstr "A role"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1227
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1244
 #, elixir-autogen, elixir-format
 msgid "A specific one"
 msgstr "A specific one"
@@ -700,7 +681,7 @@ msgstr "A specific one"
 msgid "A wall-screen dashboard can't be used as an admin page."
 msgstr "A wall-screen dashboard can't be used as an admin page."
 
-#: lib/phoenix_kit_dashboards.ex:390
+#: lib/phoenix_kit_dashboards.ex:414
 #, elixir-autogen, elixir-format
 msgid "Admin home"
 msgstr "Admin home"
@@ -728,7 +709,7 @@ msgstr "Dashboard"
 msgid "Done"
 msgstr "Done"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1241
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1258
 #, elixir-autogen, elixir-format
 msgid "Each person sees their own."
 msgstr "Each person sees their own."
@@ -745,17 +726,17 @@ msgstr "Edit layout"
 msgid "Everyone"
 msgstr "Everyone"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1238
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1255
 #, elixir-autogen, elixir-format
 msgid "Follows whichever page this dashboard is shown on."
 msgstr "Follows whichever page this dashboard is shown on."
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:251
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:250
 #, elixir-autogen, elixir-format
 msgid "For your role"
 msgstr "For your role"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1226
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1243
 #, elixir-autogen, elixir-format
 msgid "Mine"
 msgstr "Mine"
@@ -775,12 +756,12 @@ msgstr "No module offers a place for a dashboard yet."
 msgid "Nothing shown here — people see this module's normal page."
 msgstr "Nothing shown here — people see this module's normal page."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:864
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:881
 #, elixir-autogen, elixir-format
 msgid "Only changes what you see here."
 msgstr "Only changes what you see here."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:886
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:903
 #, elixir-autogen, elixir-format
 msgid "Pick a %{subject}"
 msgstr "Pick a %{subject}"
@@ -805,7 +786,7 @@ msgstr "Pick a role"
 msgid "Pick a role."
 msgstr "Pick a role."
 
-#: lib/phoenix_kit_dashboards.ex:316
+#: lib/phoenix_kit_dashboards.ex:340
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:158
 #: lib/phoenix_kit_dashboards/web/places_live.ex:65
 #: lib/phoenix_kit_dashboards/web/slot_live.ex:51
@@ -813,7 +794,7 @@ msgstr "Pick a role."
 msgid "Places"
 msgstr "Places"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:849
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:866
 #, elixir-autogen, elixir-format
 msgid "Preview as"
 msgstr "Preview as"
@@ -828,7 +809,7 @@ msgstr "Priority"
 msgid "Show it here"
 msgstr "Show it here"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:813
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:830
 #, elixir-autogen, elixir-format
 msgid "Shown when this dashboard is on a page with a %{subject}."
 msgstr "Shown when this dashboard is on a page with a %{subject}."
@@ -848,7 +829,7 @@ msgstr "That didn't work. Try again."
 msgid "That place no longer exists."
 msgstr "That place no longer exists."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1225
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1242
 #, elixir-autogen, elixir-format
 msgid "The one this page is about"
 msgstr "The one this page is about"
@@ -858,7 +839,7 @@ msgstr "The one this page is about"
 msgid "This place already shows a dashboard for that audience."
 msgstr "This place already shows a dashboard for that audience."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1233
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1250
 #, elixir-autogen, elixir-format
 msgid "Which one"
 msgstr "Which one"
@@ -873,7 +854,7 @@ msgstr "Who sees it"
 msgid "Widgets on this page can follow whatever this page is about."
 msgstr "Widgets on this page can follow whatever this page is about."
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:250
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:249
 #, elixir-autogen, elixir-format
 msgid "Yours"
 msgstr "Yours"
@@ -903,19 +884,19 @@ msgstr "%{place} — for a role"
 msgid "%{place} — only you"
 msgstr "%{place} — only you"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1066
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1068
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "Shown in"
 msgstr "Shown in"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1067
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1069
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "nowhere yet"
 msgstr "nowhere yet"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:810
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:827
 #, elixir-autogen, elixir-format
 msgid "Shown when this dashboard is on a page that provides what it needs."
 msgstr "Shown when this dashboard is on a page that provides what it needs."
@@ -925,12 +906,12 @@ msgstr "Shown when this dashboard is on a page that provides what it needs."
 msgid "about one record"
 msgstr "about one record"
 
-#: lib/phoenix_kit_dashboards.ex:391
+#: lib/phoenix_kit_dashboards.ex:415
 #, elixir-autogen, elixir-format
 msgid "The first page you see after signing in"
 msgstr "The first page you see after signing in"
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:1064
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:1066
 #, elixir-autogen, elixir-format
 msgid "Choose where this dashboard is shown"
 msgstr "Choose where this dashboard is shown"
@@ -1027,38 +1008,38 @@ msgstr "shared only"
 msgid "That dashboard is already shown here for that audience."
 msgstr "That dashboard is already shown here for that audience."
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:258
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:262
 #: lib/phoenix_kit_dashboards/web/slot_components.ex:97
 #, elixir-autogen, elixir-format
 msgid "Layout"
 msgstr "Layout"
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:290
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "No dashboard here yet."
 msgstr "No dashboard here yet."
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:292
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Show one on every project page"
 msgstr "Show one on every project page"
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:300
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "The dashboard pinned to this project is not shared — only shared dashboards can be pinned here."
 msgstr "The dashboard pinned to this project is not shared — only shared dashboards can be pinned here."
 
-#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:294
+#: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "— or pick one for this project alone under ⋮ → Edit → Modules → Dashboard."
 msgstr "— or pick one for this project alone under ⋮ → Edit → Modules → Dashboard."
 
-#: lib/phoenix_kit_dashboards.ex:318
+#: lib/phoenix_kit_dashboards.ex:342
 #, elixir-autogen, elixir-format
 msgid "Create, edit and delete dashboards everyone sees, and choose which dashboard each place shows"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards.ex:317
+#: lib/phoenix_kit_dashboards.ex:341
 #, elixir-autogen, elixir-format
 msgid "Manage shared dashboards and places"
 msgstr ""
@@ -1069,7 +1050,7 @@ msgstr ""
 msgid "You don't have permission to change places."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/builder_live.ex:212
+#: lib/phoenix_kit_dashboards/web/builder_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to change this dashboard."
 msgstr ""
@@ -1077,4 +1058,22 @@ msgstr ""
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to share dashboards."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:157
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:390
+#, elixir-autogen, elixir-format
+msgid "%{count} column"
+msgid_plural "%{count} columns"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:242
+#, elixir-autogen, elixir-format
+msgid "The board always fills the width; more columns give finer steps for placing widgets."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:390
+#, elixir-autogen, elixir-format
+msgid "drop a widget anywhere; the others make room"
 msgstr ""

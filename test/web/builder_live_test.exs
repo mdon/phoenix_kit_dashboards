@@ -151,26 +151,58 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       # The grid pane renders even with zero widgets (hint floats over it)...
       assert html =~ ~s(id="dashboard-grid")
       assert html =~ "Add widgets from the panel"
-      # ...so the Show-grid toggle works on an empty board too.
-      assert render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
+      # ...with its guides on by default (they show the field's extent), and
+      # the Show-grid toggle works on an empty board too.
+      assert html =~ "radial-gradient"
+      refute render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
     end
 
-    test "the Show-grid toggle renders cell guides (off by default)", %{conn: conn} do
+    test "the Show-grid toggle renders cell guides (on by default while editing)", %{
+      conn: conn
+    } do
       {conn, user} = sign_in(conn)
       dashboard = fixture_dashboard(user.uuid)
       {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.note")
 
+      # On by default: they show the extent of the field being edited (Max's
+      # boss, 2026-12-01: "it wasn't clear that the whole field is filled up").
+      # A CSS dot lattice — a column's width across, a real 25px row down —
+      # with zero extra DOM.
       {:ok, view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
-      refute html =~ "radial-gradient"
-
-      # Guides are a CSS dot lattice pitched in box fractions, so they track
-      # the FITTED cell size — zero extra DOM (per-cell divs would be
-      # thousands of nodes on the fine lattice).
-      on_html = render_click(view, "toggle_grid_lines", %{})
-      assert on_html =~ "radial-gradient"
-      assert on_html =~ "background-size: calc(100% / 64) calc(100% / 36)"
+      assert html =~ "radial-gradient"
+      assert html =~ "background-size: calc(100% / 64) 25px"
 
       refute render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
+      assert render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
+    end
+
+    # Max's boss, 2026-12-01: the fixed-screen artboard shrank (text cut
+    # mid-row) or floated with "lots of space around it".
+    test "the board fills the width, rows are a real 25px, spare rows give drop room", %{
+      conn: conn
+    } do
+      {conn, user} = sign_in(conn)
+      dashboard = fixture_dashboard(user.uuid)
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.note")
+      [%{"id" => note}] = dashboard.layout
+      {:ok, dashboard} = Dashboards.resize_widget(dashboard, note, "l1", 16, 20)
+
+      {:ok, _view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
+
+      # 20 rows of widget + 8 spare rows to drop into, 25px each, columns
+      # dividing the width; no scaled artboard.
+      assert html =~ ~s(data-row-px="25")
+      assert html =~ "grid-template-columns: repeat(64, minmax(0, 1fr))"
+      assert html =~ "grid-template-rows: repeat(28, 25px)"
+      refute html =~ "pk-grid-scale-canvas"
+
+      # One column on a phone-width board, each widget keeping its height.
+      assert html =~ "@container pkboard (max-width: 639px)"
+      assert html =~ "--pk-h: 20;"
+
+      # The whole card is the drag handle; the controls are an overlay pill.
+      assert html =~ ~r/class="sortable-item[^"]*pk-drag-handle/
+      assert html =~ "pk-widget-chrome absolute right-1 top-1"
     end
 
     test "renders the server grid with the cell-drag hook, not gridstack", %{conn: conn} do
