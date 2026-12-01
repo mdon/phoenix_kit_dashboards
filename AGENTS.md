@@ -11,9 +11,8 @@ provider returns from `phoenix_kit_widgets/0`; a dashboard is a user-owned 2D
 canvas of placed widget *instances*, persisted as a JSONB `layout` list, scoped
 personal / system / role.
 
-- **Depends on:** `phoenix_kit` `>= 3.13.0 and < 4.0.0` (Hex — the edit form calls
-  core's `PhoenixKitWeb.PageHeading`, and core's `leaf ~> 0.15` guarantees the Leaf
-  `style_nonce`; `Web.CSP` calls core's `PhoenixKitWeb.CSP`, there since 3.10.0) and `db_connection >= 2.10.3`
+- **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex — 3.10.0 is the first core
+  with `PhoenixKitWeb.CSP`, which `Web.CSP` calls directly) and `db_connection >= 2.10.3`
   (Hex — a security floor for advisory EEF-CVE-2026-133555: db_connection arrives
   transitively via core's ecto_sql, whose `~> 2.9` alone still admits the vulnerable
   release, and a library's own lock never constrains the host, so the floor is a
@@ -208,10 +207,12 @@ Repo-local aliases:
   `script_nonce={PhoenixKitDashboards.Web.CSP.nonce(:script) || ""}` and
   `style_nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}`; every new Leaf
   render does the same.
-- **Render Leaf as `<.live_component module={Leaf}>`**, the one form the CSP
-  source test and the settings-id contract are written against. This module has
-  no Leaf requirement of its own; core's floor (3.13.0) requires `leaf ~> 0.15`,
-  so `style_nonce` (Leaf 0.13.5) is always honoured. With a style nonce Leaf also moves its `style`
+- **Render Leaf as `<.live_component module={Leaf}>`**, not `<.leaf_editor>`.
+  `style_nonce` is Leaf 0.13.5 and is not required (this module has no Leaf
+  requirement of its own, and core's floor admits older ones): through the live
+  component an older Leaf ignores it without a warning and puts `script_nonce`
+  on both tags, while the function component warns, which fails
+  `--warnings-as-errors`. With a style nonce Leaf also moves its `style`
   attributes aside for its hook to apply, so the `leaf.js` the page serves must
   match the Hex package.
 - **How the nonces get there.** The modal opens on an event, so Leaf is never in
@@ -223,7 +224,8 @@ Repo-local aliases:
 Guarded by `test/csp_inline_tags_test.exs` (sources: inline tags, handlers, the
 bundle, both nonces on every Leaf render) and
 `test/web/builder_live_csp_test.exs` (the rendered editor with and without
-nonces, `BuilderLive`'s `on_mount`). The embedded views' `on_mount` is covered by the nonce
+nonces, `BuilderLive`'s `on_mount`; what the installed core or Leaf lacks is
+reported as skipped). The embedded views' `on_mount` is covered by the nonce
 tests in `test/web/admin_home_live_test.exs` and
 `test/web/project_dashboard_live_test.exs`.
 
@@ -508,9 +510,8 @@ by `DataCase`/`LiveCase`, needs PostgreSQL). Without a database the integration
 tag is excluded and the unit tests still run.
 
 Test database `phoenix_kit_dashboards_test` (`mix test.setup` creates it).
-`test/support` is compiled by Mix (`elixirc_paths(:test)`), so
-`test/test_helper.exs` requires none of it. The helper checks the database with
-one classified connection attempt through core's
+`test/test_helper.exs` requires the `test/support` files explicitly, checks the
+database with one classified connection attempt through core's
 `PhoenixKit.TestSupport.PostgresPreflight` (the repo's own credentials and
 transport; it prints the reason when it fails), builds the schema with
 `PhoenixKit.Migration.ensure_current/2` followed by this module's own
@@ -542,7 +543,7 @@ like flakiness. `PGPOOL` bounds the pool (default
 
 | Feature | Invariant that must hold | Guide |
 |---|---|---|
-| Grid + pixel canvas, named layouts, drag/resize hooks | A grid layout is exactly one screenful (nothing scrolls); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
+| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (push + compact, no holes), and the JS preview runs the same `settle` against the same cases (`test/js/settle_cases.json`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
 
 ## Versioning & releases
 
@@ -566,34 +567,7 @@ publish has succeeded.
 
 - Commit messages start with an action verb (`Add`, `Update`, `Fix`, `Remove`, `Merge`).
 - Version bumps and CHANGELOG entries land with the release commit on upstream, not in feature PRs.
-- **PR reviews:** `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md` (`CLAUDE_REVIEW.md` for Claude); `FOLLOW_UP.md` beside it records how each finding was resolved. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
-- **Every other review and note** (a release review, a review of direct commits, a handoff, a plan): see "dev_docs" below. `dev_docs/pull_requests/` holds pull requests only.
-
-## dev_docs
-
-Notes for people and agents working on this repository, laid out as in core
-(`phoenix_kit`'s `dev_docs/README.md`). `dev_docs/README.md` has the same table
-with more words.
-
-| What you are writing | Where it goes |
-|---|---|
-| A review of one pull request | `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md` |
-| A release review (everything since the last release, before the next) | `dev_docs/release_reviews/{version}/{AGENT}_REVIEW.md` |
-| Any other review (direct commits, a batch of merges, a topic, a week) | `dev_docs/reviews/{YYYY-MM-DD}-{topic}/{AGENT}_REVIEW.md` |
-| A handoff, or a bug report or spec sent by a host or a module | `dev_docs/handoffs/{YYYY-MM-DD}-{topic}.md` |
-| The design of a change | `dev_docs/plans/{YYYY-MM-DD}-{topic}.md` |
-| The diagnosis of one bug | `dev_docs/investigations/{YYYY-MM-DD}-{topic}.md` |
-| A pattern checked across the codebase | `dev_docs/audits/{YYYY-MM-DD}-{topic}-audit.md` |
-| How a part of the module works, for contributors | `dev_docs/guides/{YYYY-MM-DD}-{topic}.md` |
-
-- ⚠️ **`dev_docs/pull_requests/` holds pull requests only.** Every folder in it starts with a real PR number. A review of anything that is not one PR goes to `release_reviews/` or `reviews/`. A review of several PRs at once writes one file per PR there and its summary in `reviews/`.
-- **Only `pull_requests/` has a `{year}/` level.** `release_reviews/` is by version (`0.10.0`, bare, like the tags), `reviews/` by the day of the review and a topic (`2026-11-05-direct-commits`).
-- **A release review is filed under the version it is for**, not under a date. The folder is made when the first review is written, and is used by every agent reviewing that release.
-- **Each agent writes its own file** (`CLAUDE_REVIEW.md`, `CODEX_REVIEW.md`, `GEMINI_REVIEW.md`, …) and never edits another agent's. A second review of the same thing by the same agent is a new section in its own file, or a file with the date in its name (`CODEX_REVIEW_2026-11-21.md`). `FOLLOW_UP.md` in the same folder records how the findings were resolved.
-- **A review is written to its file, not only said in the chat.** A review that fixed things names the commits.
-- **Nothing is kept directly in `dev_docs/`** except `README.md` (and a `todos.md`, if one is started). A note that fits no folder is a handoff.
-- **Moving a document:** `git mv` it, then fix the links to it (`git grep` the old path: reviews, plans, `AGENTS.md`, `CHANGELOG.md`, and comments in `lib/` and `test/`).
-- ⚠️ **`dev_docs/` is never published.** The Hex package is `lib priv .formatter.exs mix.exs README.md CHANGELOG.md LICENSE` (`package/0` in `mix.exs`). A document a host application needs goes into `README.md` or the moduledocs, never into `dev_docs/`.
+- Review files live in `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md`, one file per reviewing agent, never edited by another agent; `FOLLOW_UP.md` records how each finding was resolved. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
 
 ## TODOs
 

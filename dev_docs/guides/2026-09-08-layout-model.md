@@ -9,56 +9,67 @@ Rules for this live in [AGENTS.md](../../AGENTS.md) → Architecture and Convent
 
 The builder grid is **server-rendered HEEx + a CSS grid** — each widget is anchored
 at its placement's explicit cells (`grid-column/-row: <x+1> / span <w>`) on the
-active layout's lattice. It renders and is readable **without any
-JavaScript**, and every mutation (add / remove / move / resize) re-renders
-normally — there is **no** `phx-update="ignore"` and no client-owned DOM.
+active layout. The board **fills its pane's width** (the layout's `cols` divide
+it) and every **row is a real 25px** (`Lattice.cell/0`; `grid-template-rows:
+repeat(N, 25px)` plus `grid-auto-rows`), so the board **grows downward** and the
+page — or the builder's pane — scrolls; nothing is scaled. A widget's `size` is
+therefore true: `h` rows are `h * 25`px on every screen, which is what lets a
+list widget count the rows that fit (2026-12-01: under the old fixed-screen
+artboard the board shrank on a laptop, the widgets' row math assumed 25px, and
+lists were cut mid-row). In the builder the board shows a few spare rows under
+the lowest widget (`@spare_rows`) as the drop area, the dot guides are on by
+default, and the board has a visible edge; a viewer gets exactly the widgets'
+rows. Below a phone width a container query (`@container pkboard`) makes the
+board **one column in reading order**, each widget keeping its height (`--pk-h`),
+and dragging is off there. It renders and is readable **without any
+JavaScript**, and every mutation re-renders normally — there is **no**
+`phx-update="ignore"` and no client-owned DOM.
+
+**Push and compact.** Every grid write settles the layout through
+`Grid.settle/3`: the widget being moved, resized or dropped in keeps the cell it
+was given; every other widget, in reading order, takes the highest free row in
+its own columns (so what it lands on moves below it, and what now fits above it
+goes above — a drag past a neighbour swaps them); then everything floats up. A
+board has no holes, and one stored with gaps renders settled and is stored that
+way on its first edit. Nothing is ever refused (2026-12-01: "they weren't
+snapping even though it looked like they should" — the old drag only moved
+through free cells and silently stayed put when the spot under the cursor was a
+few cells short).
 
 **Drag-to-place** is progressive enhancement via the module's own
-**`DashboardGridDrag`** hook (core's SortableJS-based `SortableGrid` is 1D reorder —
-it can't do 2D cell placement): the grid container sets
-`phx-hook="DashboardGridDrag"` + `data-cols`, each card is a
-`.sortable-item[data-id]` carrying `data-x/-y/-w/-h`, dragged by its
-`.pk-drag-handle` — the widget's WHOLE top bar (buttons inside it are excluded
-by the hook, so settings/remove still click; the grip icon is just the
-affordance). A floating clone follows the cursor while the widget itself
-jumps cell-to-cell under it as the live preview — the target cell comes from the
-clone's top-left against the grid metrics (data-cols + computed gaps/auto-rows +
-the fit scale), and the preview only ever moves through FREE cells (occupancy from
-the other cards' data attrs), so the shown spot is always legal and **the drop
-always matches the preview**. On drop it pushes `move_widget_grid %{id, x, y}`
-(0-based cells; `Dashboards.place_widget_grid/5` clamps + collision-rejects
-server-side). There is **no viewport/tier detection** — a dashboard opens
-instantly on its first layout (no loading state; no-JS reveals via
-`<noscript>`). **Catalog drag-out** (`DashboardCatalogDrag` on `#dashboard-catalog`,
-entries carry `data-widget-key/-w/-h`): drag an entry past a ~6px threshold and a
-ghost + a free-cells-only dashed footprint follow the pointer; dropping pushes
-`add_widget_at %{key, x, y}` (grid) or `add_widget_px %{key, fx, fy}` (pixel
-canvas) — a plain click still adds at the first free spot, and a completed drag
-swallows its trailing click. **Resize** is a bottom-right corner grip (`.pk-resize-handle`) driven
-by the per-card `DashboardResize` hook — pixel-smooth while dragging, and on
-release it **branches on the card's `data-free` flag**: grid mode snaps to the
-nearest whole cell that FITS (grid edge + neighbours, mirroring `Grid.fit_size/8`)
-keeping the x/y anchor → `resize_widget_to %{id, w, h}`; free mode keeps the exact
-px → `resize_widget_to %{id, fw, fh}` (clamped to `[60, 4000]`). No-JS fallbacks:
+**`DashboardGridDrag`** hook: in edit mode the WHOLE card is the handle
+(`.pk-drag-handle` on the card; presses on its links, buttons and fields are
+ignored), and the card's controls are a small pill in its top-right corner
+(`.pk-widget-chrome`, shown on hover/focus, always on touch) that never covers
+the widget. A floating clone follows the cursor; on every cell change the hook
+runs `settle` (the bundle's copy, step for step) with the dragged widget pinned
+at the cell under the clone's top-left, and moves EVERY card to its settled
+cell — so the preview is exactly the layout the drop stores. The drop pushes
+`move_widget_grid %{id, x, y}` (the pointed-at cell; the server pins it there
+and settles identically). The two `settle`s are held to the same cases
+(`test/js/settle_cases.json`, run by `test/settle_test.exs` and
+`test/js/settle.test.cjs`, plus randomised layouts checked for overlaps and
+holes). **Catalog drag-out** (`DashboardCatalogDrag`) does the same with a
+phantom of the new widget: the placed ones make room live, a dashed footprint
+shows where it lands, and the drop pushes `add_widget_at %{key, x, y}` (grid)
+or `add_widget_px %{key, fx, fy}` (pixel canvas); leaving the board puts
+everything back. **Resize** is the bottom-right grip (`DashboardResize`):
+pixel-smooth while dragging, snapping to whole cells clamped to the widget's
+min/max and the columns left at its `x` — never cut short by a neighbour, which
+is pushed live instead — then `resize_widget_to %{id, w, h}`. No-JS fallbacks:
 the Settings modal's Width/Height + Column/Row inputs (grid) and Width/Height +
-X/Y px inputs (pixel). All placement drags **edge auto-scroll** the pane (a shared
-rAF scroller; FreeDrag folds the pane-scroll delta into its drag deltas).
+X/Y px inputs (pixel). All placement drags **edge auto-scroll** the pane.
 
 The module hooks ship via `js_sources/0` (`priv/static/assets/phoenix_kit_dashboards.js`):
-`DashboardGridDrag` (above), `DashboardFreeDrag` (free canvas — drag a
-`.pk-free-handle` grip, moves the card via `left/top` and pushes
-`move_widget_to %{id, fx, fy}` in exact px), `DashboardResize` (corner resize, both
-modes; see above), plus the fit/fullscreen helpers (`DashboardGridFit`,
-`DashboardFreeFit`, `DashboardFullscreen`, `DashboardFitScreen` — the Layout
-bar's "Fit screen" button, reporting the real `window.screen` px) and
-`DashboardVisibility` (reports viewport width so a dashboard mounts fitted, and
-pauses the server's refresh loop while the tab is hidden). All are
-enhancement only — the non-hook fallbacks are the server-driven modal inputs.
-The drag/resize hooks leave the card exactly where dropped and update the
-style in the server's format, so the re-render confirms identically with **no
-rubber-band / no snap**; they guard concurrent pointers + handle `pointercancel`,
-and only the primary button starts a gesture. Do not introduce inline-`<script>`
-hooks — they break on LiveView navigation; ship any hook via `js_sources/0`.
+`DashboardGridDrag`, `DashboardCatalogDrag`, `DashboardFreeDrag` (free canvas —
+moves the card via `left/top` and pushes `move_widget_to %{id, fx, fy}` in
+exact px), `DashboardResize`, the pixel canvas's `DashboardFreeFit`,
+`DashboardFullscreen`, `DashboardVisibility` (reports viewport width and pauses
+the server's refresh loop while the tab is hidden), and two kept by name only:
+`DashboardGridFit` (a no-op now that the grid is plain CSS) and
+`DashboardFitScreen` (its button is gone). All are enhancement only. Do not
+introduce inline-`<script>` hooks — they break on LiveView navigation; ship any
+hook via `js_sources/0`.
 
 ## Dashboard type (fixed at creation) & the layout model
 
@@ -77,50 +88,33 @@ keeps the pre-lattice `bp`/"tier" vocabulary).
 (`pos` is the legacy-order tiebreaker; items without stored `x`/`y` are packed at
 render and pinned on their first edit).
 
-- **`"grid"` — the SCREENFUL LATTICE.** A grid dashboard is an ordered list
-  of named layouts in `config["layouts"]`
+- **`"grid"` — columns across, real rows down.** A grid dashboard is an
+  ordered list of named layouts in `config["layouts"]`
   (`[%{"id","name","cols","rows"}]`, `Dashboards.layouts/1`; default
-  `Layout 1` at 64×36 = 16:9); the builder shows them as a tab strip
-  (`[Layout 1] [Wall TV] [+]` + an actions dropdown with Rename/Delete on
-  the active tab). "+" instant-creates "Layout N" copying the active
-  layout's dims + placements (doubles as duplicate) and drops into inline
-  rename. The last layout can't be deleted; deleting one strips its
+  `Layout 1` at 64 columns); the builder shows them as a tab strip
+  (`[Layout 1] [Wall TV] [+]` + an actions dropdown with Rename/Delete and the
+  column count on the active tab). "+" instant-creates "Layout N" copying the
+  active layout's columns + placements (doubles as duplicate) and drops into
+  inline rename. The last layout can't be deleted; deleting one strips its
   per-widget placements (widgets are dashboard-level and live on elsewhere).
-  Each layout is `cols × rows` on a **gapless 25px nominal SQUARE cell
-  lattice** (`PhoenixKitDashboards.Lattice`: cell 25, dims 4..160, stretch
-  tolerance 1.04) representing **exactly ONE SCREENFUL — nothing scrolls,
-  ever**. `DashboardGridFit` sizes the canvas
-  NATIVELY (no transform — text/SVG render crisp and undistorted): per-axis
-  fill when both scales stay within ~4% of 1 and of each other (a fitted
-  screen fills exactly; only the cell rectangles go non-square), else the
-  intact **artboard** (`bg-base-100 shadow-xl ring-1`, mono caption
-  `Layout 1 · 64×36` hidden when no room below) shrinks into a smaller
-  pane or floats centered at NATURAL size in a bigger one — standard
-  cells, never blown up. The
-  Layout bar has numeric Grid `cols × rows` inputs (`set_dims`) and a
-  **Fit screen** button (`DashboardFitScreen` pushes real screen px;
-  server rounds px/25). `set_grid_dims/4` NEVER refuses: it clamps to
-  Lattice bounds and raises to the occupied extent (shrinking can't crop
-  widgets). Widget spans are lattice units (note 16×8 default, min 8×4;
-  visual gap = the card's own `m-[2px]`, folded into the resize hook's gap
-  term; drag/resize hooks are per-axis-zoom aware). **Widget content
-  self-fits** via container queries (`[container-type:size]` +
-  `cqmin`/`cqh` type) — the view (detailed/dense/…) is user-chosen (hover
-  toolbar cycle button, `cycle_view`) and honored verbatim at ANY size —
-  never silently switched. On the grid the view is PER LAYOUT (stored on
-  that layout's placement as `"view"`, `Layout.view/2` resolves override →
-  instance default; `set_layout_view/4` writes it) — designing the phone
-  layout means choosing how widgets look ON the phone. The pixel canvas
-  has no layouts, so there the view stays instance-level; list widgets take an "items: N" slot budget
-  (body divides into N fixed slots + a "+N more" line; see
-  `ModuleStatsWidget` for the worked pattern). Widgets never overlap; a
-  widget without a stored placement in a layout packs first-fit at render
-  (its TYPE default span) and pins on first edit. NO legacy/tier
-  compatibility — pre-lattice configs just get the fresh default layout. A
-  session-local **Show-grid toggle** paints a dot lattice as a CSS
-  background (`radial-gradient` at 25px pitch — zero extra DOM; per-cell
-  divs would be thousands of nodes) even on an EMPTY board (hint floats
-  over it).
+  A layout's `cols` divide the board's width; its stored `rows` is kept but no
+  longer bounds anything (placements are capped only by `Grid.max_rows/0`).
+  `set_grid_dims/4` clamps the columns to Lattice bounds and never below the
+  occupied extent. Widget spans are lattice units (note 16×8 default, min
+  8×4; visual gap = the card's own `m-[2px]`). **Widget content self-fits**
+  via container queries (`[container-type:size]` + `cqmin`/`cqh` type) — the
+  view (detailed/dense/…) is user-chosen (cycle button in the card's pill,
+  `cycle_view`) and honored verbatim at ANY size — never silently switched. On
+  the grid the view is PER LAYOUT (stored on that layout's placement as
+  `"view"`, `Layout.view/2` resolves override → instance default;
+  `set_layout_view/4` writes it). The pixel canvas has no layouts, so there
+  the view stays instance-level; list widgets take an "items: N" slot budget
+  (body divides into N fixed slots + a "+N more" line; see `ModuleStatsWidget`
+  for the worked pattern). Widgets never overlap; a widget without a stored
+  placement in a layout packs first-fit at render (its TYPE default span), the
+  whole layout settles, and it pins on first edit. The **Show-grid toggle**
+  (on by default while editing) paints a dot lattice as a CSS background — a
+  column's width across, 25px down — with zero extra DOM.
 - **`"pixel"` — an absolute pixel canvas**: drag/resize anywhere, exact px in
   `pixel.fx/fy/fw/fh`, no snapping. Widgets may **overlap deliberately** — each
   widget bar has bring-to-front / send-to-back (`restack_widget_px/3`, a `"z"`

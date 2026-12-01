@@ -32,12 +32,13 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
   loop.
 
   Custom hooks (shipped via `js_sources/0`): `DashboardGridDrag` (grid cell
-  placement — the widget follows the drag cell-by-cell, never onto an occupied
-  spot), `DashboardCatalogDrag` (drag a widget type OUT of the catalog and drop
-  it on a grid cell or canvas point; a plain click still adds at the first free
-  spot), `DashboardFreeDrag` (free-canvas move via `left/top`) and
-  `DashboardResize` (corner grip `.pk-resize-handle` — px in free mode; cell-snap
-  clamped by neighbours in grid). The non-hook fallback is the Settings modal's
+  placement — the whole card is the handle; the other widgets make room live,
+  `Grid.settle/3`'s steps, so the preview is what the drop stores),
+  `DashboardCatalogDrag` (drag a widget type OUT of the catalog and drop it on a
+  grid cell or canvas point, the others making room the same way; a plain
+  click still adds at the first free spot), `DashboardFreeDrag` (free-canvas
+  move via `left/top`) and `DashboardResize` (corner grip `.pk-resize-handle` —
+  px in free mode; whole cells in grid, neighbours pushed). The non-hook fallback is the Settings modal's
   inputs (px size + X/Y position in free; cell size + Column/Row position in
   grid), all server-driven. Every layout-tweak handler is
   guarded so a hostile/malformed event can't crash or brick the builder.
@@ -103,7 +104,9 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
      # The layout id currently in inline-rename mode (nil = none).
      |> assign(:renaming_layout, nil)
      # QoL: show the empty grid cells while designing (session-local toggle).
-     |> assign(:show_grid_lines, false)
+     # The guides show the field's extent while editing (Max's boss,
+     # 2026-12-01: "it wasn't clear that the whole field is filled up").
+     |> assign(:show_grid_lines, true)
      # PREVIEW CONTEXT. A dashboard is built here, in the library, before
      # anyone says where it will be shown — so a widget bound to "the one this
      # page is about" has nothing to resolve and would show its placeholder
@@ -254,8 +257,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
   end
 
   # A catalog entry dragged out and dropped on a grid cell (DashboardCatalogDrag).
-  # x/y are 0-based cells for the active layout_id; the context clamps + refuses an
-  # occupied spot (the hook only offers free cells).
+  # x/y are 0-based cells for the active layout_id; the context clamps, pins the
+  # new widget there and settles the rest around it.
   defp do_handle_event("add_widget_at", %{"key" => key, "x" => x, "y" => y}, socket)
        when is_binary(key) do
     with_offered_widget(socket, key, fn socket ->
@@ -305,9 +308,9 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
   end
 
   # Pushed by the DashboardGridDrag hook when a widget is dropped on a new cell
-  # (the active layout_id). x/y are 0-based grid cells; the context clamps to the layout
-  # and refuses an occupied spot (the hook never offers one — stale/crafted
-  # events only, so the error is a silent no-op).
+  # (the active layout_id). x/y are 0-based grid cells; the context clamps to the
+  # columns, pins the widget there and settles the rest around it — the same
+  # steps the hook previewed.
   defp do_handle_event("move_widget_grid", %{"id" => id, "x" => x, "y" => y}, socket)
        when is_binary(id) do
     apply_layout(
@@ -687,10 +690,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
          ) do
       {:ok, d1} ->
         # Settings/view are now persisted. Apply the grid position, THEN the
-        # size — resize fits against the neighbours at the widget's anchor, so
-        # it must run at the destination cell or a valid combined edit would be
-        # shrunk by the OLD neighbourhood. A failing geometry write (transient
-        # DB error, or a Column/Row pointing at an occupied spot) keeps the last
+        # size, each settling the layout around the widget. A failing geometry
+        # write (a transient DB error, a stale revision) keeps the last
         # successfully-saved dashboard rather than reverting to stale data.
         d2 =
           apply_or_keep(d1, &maybe_place(&1, instance_id, socket.assigns.active_layout, params))

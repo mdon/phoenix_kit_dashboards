@@ -210,11 +210,10 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
 
   def slot_board(assigns) do
     ~H"""
-    <div
-      :if={@mode == "grid"}
-      class="flex flex-col overflow-hidden rounded-lg border border-base-200"
-      style={"height: min(80vh, #{@design_h + 40}px);"}
-    >
+    <%!-- The board grows with its widgets and the page scrolls: no fixed
+    height, no inner scroll (a fixed-height box shrank the board and cut its
+    lists mid-row). --%>
+    <div :if={@mode == "grid"} class="flex flex-col">
       <.grid_mode
         dashboard={@active}
         scope={@scope}

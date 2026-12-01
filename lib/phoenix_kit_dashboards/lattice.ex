@@ -1,15 +1,16 @@
 defmodule PhoenixKitDashboards.Lattice do
   @moduledoc """
-  The grid design space: a GAPLESS lattice of nominal **25px square cells**.
+  The grid design space: a GAPLESS lattice of cells.
 
-  A layout's `cols × rows` is **exactly one screenful** of STANDARD cells —
-  nothing ever scrolls. The fit hook stretches per-axis only to absorb the
-  last ~4% (a fitted screen fills exactly edge-to-edge); otherwise the
-  intact artboard shrinks into a smaller pane, or floats centered at natural
-  size in a bigger one — never blown up (a bigger display wants its own
-  fitted layout). Widget cards carry a small internal margin instead of grid
+  A grid board fills its pane's width — a layout's `cols` divide it — and
+  every ROW is a real **25px** (`cell/0`), so the board grows downward and
+  the page scrolls instead of the board shrinking (2026-12-01; it used to be
+  one fixed screenful scaled into its pane, which shrank text-cut lists or
+  floated with empty space around it). A layout's stored `rows` no longer
+  bounds anything. Widget cards carry a small internal margin instead of grid
   gaps, and content self-fits via container-query type scaling. All widget
-  sizes (default, min, per-view minimums) are declared in lattice units.
+  sizes (default, min, per-view minimums) are declared in lattice units: a
+  widget's `h` rows are `h * 25`px on every screen.
   """
 
   @cell 25
