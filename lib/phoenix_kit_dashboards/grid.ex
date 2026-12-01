@@ -203,4 +203,61 @@ defmodule PhoenixKitDashboards.Grid do
   defp largest_fitting(from, floor, fits?) do
     Enum.find(from..floor//-1, floor, fits?)
   end
+
+  @doc """
+  Settle a layout: push and compact (the common dashboard behaviour — Max's
+  boss, 2026-12-01: widgets "weren't snapping even though it looked like they
+  should").
+
+  `items` are `{id, placement}` pairs. The widget named `pinned` (the one
+  being dragged, resized or dropped in; `nil` for none) keeps the cell it was
+  given, clamped into the columns. Every other widget, in reading order of
+  its CURRENT cell (`y`, `x`, then its id), takes the highest free row in its
+  own columns — so anything the pinned widget lands on moves below it, and
+  anything that now fits above it goes above it (which is how a drag past a
+  neighbour swaps them). A final pass in reading order floats everything,
+  the pinned widget included, as high as it can go, so the result has no
+  holes.
+
+  Returns the pairs in the input order with integer `"x"`/`"y"`/`"w"`/`"h"`.
+  Pure and deterministic: `priv/static/assets/phoenix_kit_dashboards.js`
+  `settle` runs the same steps for the drag preview, and both are checked
+  against the same cases (`test/js/settle_cases.json`), so what the preview
+  shows is what the server stores.
+  """
+  @spec settle([{String.t(), map()}], pos_integer(), String.t() | nil) :: [{String.t(), map()}]
+  def settle(items, cols, pinned \\ nil) when is_list(items) do
+    norm = Enum.map(items, fn {id, p} -> {id, normalize(p, cols)} end)
+
+    {pins, rest} = Enum.split_with(norm, fn {id, _p} -> pinned != nil and id == pinned end)
+    pins = Enum.take(pins, 1)
+
+    placed = Enum.reduce(sort_reading(rest), pins, fn item, acc -> acc ++ [rise(item, acc)] end)
+    floated = Enum.reduce(sort_reading(placed), [], fn item, acc -> acc ++ [rise(item, acc)] end)
+
+    by_id = Map.new(floated)
+    Enum.map(norm, fn {id, p} -> {id, Map.merge(p, Map.fetch!(by_id, id))} end)
+  end
+
+  # Integer spans inside the columns; y never negative.
+  defp normalize(p, cols) do
+    w = p["w"] |> Lattice.to_int(1) |> max(1) |> min(cols)
+    h = p["h"] |> Lattice.to_int(1) |> max(1) |> min(@max_rows)
+    x = p["x"] |> Lattice.to_int(0) |> Lattice.clamp(0, cols - w)
+    y = p["y"] |> Lattice.to_int(0) |> Lattice.clamp(0, @max_rows - h)
+    Map.merge(p, %{"x" => x, "y" => y, "w" => w, "h" => h})
+  end
+
+  defp sort_reading(items), do: Enum.sort_by(items, fn {id, p} -> {p["y"], p["x"], id} end)
+
+  # The highest row in the widget's own columns where it overlaps nothing in
+  # `placed` (rows only ever grow downward, so one always exists).
+  defp rise({id, p}, placed) do
+    others = Enum.map(placed, fn {_id, q} -> q end)
+
+    y =
+      Enum.find(0..(@max_rows * 4), fn y -> not collides?(p["x"], y, p["w"], p["h"], others) end)
+
+    {id, Map.put(p, "y", y)}
+  end
 end
