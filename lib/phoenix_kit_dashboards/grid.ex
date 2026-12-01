@@ -3,11 +3,12 @@ defmodule PhoenixKitDashboards.Grid do
   Pure cell-placement math for **grid** dashboards.
 
   A grid widget occupies an explicit rectangle of cells — `x` (column, 0-based),
-  `y` (row, 0-based), spanning `w`×`h` — on a layout's lattice. Widgets
-  can sit anywhere (gaps are allowed, that's the point of the grid type) but
-  never overlap; these helpers are the single source of truth for what fits
-  where, shared by every placement mutation and by the render-time resolution
-  of layouts that predate explicit coordinates:
+  `y` (row, 0-based), spanning `w`×`h` — on a layout's lattice. Widgets never
+  overlap, and every write settles the layout (`settle/3`: the widget being
+  placed keeps its cell, the others make room and everything floats up, so a
+  board has no holes); these helpers are the single source of truth for what
+  fits where, shared by every placement mutation and by the render-time
+  resolution of layouts that predate explicit coordinates:
 
     * `collides?/5` — would a rectangle overlap any placed widget?
     * `first_free/4` — the first free rectangle in reading order (row-major).

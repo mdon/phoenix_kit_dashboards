@@ -540,7 +540,7 @@ like flakiness. `PGPOOL` bounds the pool (default
 
 | Feature | Invariant that must hold | Guide |
 |---|---|---|
-| Grid + pixel canvas, named layouts, drag/resize hooks | A grid layout is exactly one screenful (nothing scrolls); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/layout-model.md`](dev_docs/guides/layout-model.md) |
+| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (push + compact, no holes), and the JS preview runs the same `settle` against the same cases (`test/js/settle_cases.json`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/layout-model.md`](dev_docs/guides/layout-model.md) |
 
 ## Versioning & releases
 

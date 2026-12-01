@@ -1,8 +1,9 @@
 defmodule PhoenixKitDashboards.Layouts do
   @moduledoc """
   Pure helpers for a grid dashboard's **layout list** — the ordered
-  `config["layouts"]` entries (`%{"id","name","cols","rows"}`), each one exactly
-  one screenful on the gapless 25px lattice (see `PhoenixKitDashboards.Lattice`).
+  `config["layouts"]` entries (`%{"id","name","cols","rows"}`): each a column
+  count dividing the board's width, on the gapless lattice of 25px rows (see
+  `PhoenixKitDashboards.Lattice`; `rows` is kept but no longer a bound).
 
   Read/derivation only: reading the (normalized, clamped) list, finding an entry
   by id, the first/landing id, and minting the next unused id/name for a new
