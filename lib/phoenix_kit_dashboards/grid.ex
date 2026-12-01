@@ -14,8 +14,10 @@ defmodule PhoenixKitDashboards.Grid do
     * `first_free/4` — the first free rectangle in reading order (row-major).
     * `compact/2` — pack a list of spans into explicit cells in list order
       (legacy/derived layouts: "reflow + compact").
-    * `fit_size/8` — clamp a requested resize so it grows until blocked by a
-      neighbour or the grid edge, never onto another widget.
+    * `settle/3` — push and compact a layout around the widget being placed:
+      every grid write goes through it, and so does the render.
+    * `fit_size/8` — the retired grow-until-blocked resize clamp (a resize now
+      pushes its neighbours instead); kept as public API, unused here.
 
   Everything is integer cell math on plain string-keyed placement maps
   (`%{"x" => _, "y" => _, "w" => _, "h" => _}`) — no DOM, no DB. Stored `w`/`h`
@@ -228,16 +230,21 @@ defmodule PhoenixKitDashboards.Grid do
   """
   @spec settle([{String.t(), map()}], pos_integer(), String.t() | nil) :: [{String.t(), map()}]
   def settle(items, cols, pinned \\ nil) when is_list(items) do
-    norm = Enum.map(items, fn {id, p} -> {id, normalize(p, cols)} end)
+    # Each widget is tracked by its POSITION in `items`, so even duplicate ids
+    # (tampered data) each keep their own cell.
+    norm =
+      items
+      |> Enum.with_index()
+      |> Enum.map(fn {{id, p}, i} -> {i, id, normalize(p, cols)} end)
 
-    {pins, rest} = Enum.split_with(norm, fn {id, _p} -> pinned != nil and id == pinned end)
-    pins = Enum.take(pins, 1)
+    pin = pinned && Enum.find_value(norm, fn {i, id, _p} -> id == pinned && i end)
+    {pins, rest} = Enum.split_with(norm, fn {i, _id, _p} -> i == pin end)
 
-    placed = Enum.reduce(sort_reading(rest), pins, fn item, acc -> acc ++ [rise(item, acc)] end)
-    floated = Enum.reduce(sort_reading(placed), [], fn item, acc -> acc ++ [rise(item, acc)] end)
+    placed = Enum.reduce(sort_reading(rest), pins, fn item, acc -> [rise(item, acc) | acc] end)
+    floated = Enum.reduce(sort_reading(placed), [], fn item, acc -> [rise(item, acc) | acc] end)
 
-    by_id = Map.new(floated)
-    Enum.map(norm, fn {id, p} -> {id, Map.merge(p, Map.fetch!(by_id, id))} end)
+    by_index = Map.new(floated, fn {i, _id, p} -> {i, p} end)
+    Enum.map(norm, fn {i, id, _p} -> {id, Map.fetch!(by_index, i)} end)
   end
 
   # Integer spans inside the columns; y never negative.
@@ -249,16 +256,29 @@ defmodule PhoenixKitDashboards.Grid do
     Map.merge(p, %{"x" => x, "y" => y, "w" => w, "h" => h})
   end
 
-  defp sort_reading(items), do: Enum.sort_by(items, fn {id, p} -> {p["y"], p["x"], id} end)
+  # Reading order; ties (only possible between overlapping input cells) by
+  # id, then by position. Ids are compared as binaries — the JS compares
+  # UTF-16 code units, which agree for the ASCII (UUID) ids layouts carry.
+  defp sort_reading(items), do: Enum.sort_by(items, fn {i, id, p} -> {p["y"], p["x"], id, i} end)
 
   # The highest row in the widget's own columns where it overlaps nothing in
-  # `placed` (rows only ever grow downward, so one always exists).
-  defp rise({id, p}, placed) do
-    others = Enum.map(placed, fn {_id, q} -> q end)
+  # `placed`. That row is 0 or the bottom edge of a placed widget sharing its
+  # columns (one row higher would still overlap that widget), and the
+  # deepest such edge is always free — so trying those few rows, in order,
+  # finds it without any row cap.
+  defp rise({i, id, p}, placed) do
+    others = Enum.map(placed, fn {_i, _id, q} -> q end)
+    %{"x" => x, "w" => w, "h" => h} = p
 
-    y =
-      Enum.find(0..(@max_rows * 4), fn y -> not collides?(p["x"], y, p["w"], p["h"], others) end)
+    candidates =
+      others
+      |> Enum.filter(fn q -> q["x"] < x + w and x < q["x"] + q["w"] end)
+      |> Enum.map(fn q -> q["y"] + q["h"] end)
+      |> then(&[0 | &1])
+      |> Enum.uniq()
+      |> Enum.sort()
 
-    {id, Map.put(p, "y", y)}
+    y = Enum.find(candidates, fn y -> not collides?(x, y, w, h, others) end)
+    {i, id, Map.put(p, "y", y)}
   end
 end

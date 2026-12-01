@@ -153,8 +153,9 @@ changing the config at runtime.
 
 In place: the provider contract (**view variants + size-awareness + live
 `refresh_interval`**), discovery, persistence, the Phoenix-first server-rendered
-grid with **two layout modes** — responsive **grid**/flow (drag-reorder via core
-`SortableGrid`, resize snaps to cells) and a **free pixel canvas** (drag + resize
+grid with **two layout modes** — a **grid** that fills the page's width (explicit
+cells, push-and-compact drag via the module's own `DashboardGridDrag`, resize snaps
+to cells and pushes its neighbours) and a **free pixel canvas** (drag + resize
 anywhere, exact px, no snapping, zoom to fit) — **corner-drag resize** (pixel-smooth;
 size inputs in the Settings modal as the no-hook fallback), **personal / shared / by-role authoring +
 per-user cloning**, **live refresh** (host `send_update` loop; the Clock ticks and

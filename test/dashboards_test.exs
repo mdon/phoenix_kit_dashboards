@@ -1,6 +1,7 @@
 defmodule PhoenixKitDashboards.DashboardsTest do
   use PhoenixKitDashboards.DataCase, async: true
 
+  alias PhoenixKitDashboards.Grid
   alias PhoenixKitDashboards.Dashboards
   alias PhoenixKitDashboards.Lattice
   alias PhoenixKitDashboards.Layout
@@ -479,21 +480,75 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       assert %{"w" => 12, "h" => 8} = Dashboards.resolve_placement(grown, clock, "l1")
     end
 
-    test "view-switch growth is skipped where a neighbour blocks it", %{dashboard: dashboard} do
+    test "view-switch growth pushes a neighbour below instead of being vetoed", %{
+      dashboard: dashboard
+    } do
       # The setup note sits at (0,0) 16x8; park the clock beside it on row 0.
       {:ok, d} = Dashboards.add_widget(dashboard, "core.clock")
       clock = List.last(d.layout)["id"]
       {:ok, d} = Dashboards.place_widget_grid(d, clock, "l1", 20, 0)
       {:ok, d} = Dashboards.resize_widget(d, clock, "l1", 12, 4)
 
-      # A note parked directly below blocks the analog growth into row 4.
+      # A note parked directly below the clock.
       {:ok, d} = Dashboards.add_widget(d, "core.note")
       note = List.last(d.layout)["id"]
       {:ok, d} = Dashboards.place_widget_grid(d, note, "l1", 20, 4)
 
-      {:ok, kept} = Dashboards.configure_widget(d, clock, %{view: "analog"})
-      # Blocked → keeps 12x4 (the analog face just renders smaller than ideal).
-      assert %{"w" => 12, "h" => 4} = Dashboards.resolve_placement(kept, clock, "l1")
+      # Analog needs 8 rows: the clock grows and the note moves under it
+      # (codex, 2026-12-01: the old collision veto left the clock too small).
+      {:ok, grown} = Dashboards.configure_widget(d, clock, %{view: "analog"})
+      assert %{"w" => 12, "h" => 8} = Dashboards.resolve_placement(grown, clock, "l1")
+      assert %{"x" => 20, "y" => 8} = Dashboards.resolve_placement(grown, note, "l1")
+    end
+
+    # codex, 2026-12-01: the browser previews a drop by settling the RENDERED
+    # cells; the server must start from the same cells, or a stored board
+    # that renders differently from how it is stored saves another order.
+    test "a drop stores exactly what the preview computes from the rendered cells", %{
+      dashboard: dashboard
+    } do
+      {:ok, d} = Dashboards.set_grid_dims(dashboard, "l1", 4, 36)
+      [note] = d.layout
+      {:ok, d} = Dashboards.add_widget(d, "core.clock")
+      {:ok, d} = Dashboards.add_widget(d, "core.clock")
+      [_, a, b] = d.layout
+
+      stored = fn inst, x, y, w, h ->
+        Layout.put_placement(inst, "l1", %{"x" => x, "y" => y, "w" => w, "h" => h})
+      end
+
+      # C (the note) tall in column 0; A under it; B stored low in column 1,
+      # which RENDERS floated to row 0.
+      {:ok, d} =
+        Dashboards.save_layout(d, [
+          stored.(note, 0, 0, 1, 4),
+          stored.(a, 0, 4, 2, 1),
+          stored.(b, 1, 5, 1, 1)
+        ])
+
+      rendered = Enum.map(Dashboards.resolve_items(d, "l1"), fn {i, p} -> {i["id"], p} end)
+      assert %{"y" => 0} = Map.new(rendered)[b["id"]]
+
+      # What the drag hook computes: the rendered cells, the note pinned at (2, 0).
+      note_id = note["id"]
+
+      preview =
+        rendered
+        |> Enum.map(fn
+          {^note_id, p} -> {note_id, Map.merge(p, %{"x" => 2, "y" => 0})}
+          other -> other
+        end)
+        |> Grid.settle(4, note["id"])
+        |> Map.new(fn {id, p} -> {id, Map.take(p, ~w(x y w h))} end)
+
+      {:ok, dropped} = Dashboards.place_widget_grid(d, note["id"], "l1", 2, 0)
+
+      saved =
+        Map.new(Dashboards.resolve_items(dropped, "l1"), fn {i, p} ->
+          {i["id"], Map.take(p, ~w(x y w h))}
+        end)
+
+      assert saved == preview
     end
 
     test "a resize that covers a neighbour pushes it down", %{dashboard: dashboard, id: id} do

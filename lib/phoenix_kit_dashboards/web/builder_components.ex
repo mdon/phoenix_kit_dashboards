@@ -87,6 +87,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
           empty={@dashboard.layout == []}
           context={@context}
           readonly={@readonly}
+          fill
         />
         <.free_mode
           :if={@dashboard.layout != [] and @mode == "free"}
@@ -285,6 +286,10 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   # viewers. id_prefix keeps the DOM ids unique when the board renders
   # inside another page.
   attr(:readonly, :boolean, default: false)
+  # The builder's pane is viewport-bounded: there the board fills it and
+  # scrolls inside it, whether editable or read-only. Elsewhere (the placed
+  # surfaces, the project tab) the board grows with the page.
+  attr(:fill, :boolean, default: false)
   attr(:id_prefix, :string, default: "")
   attr(:context, :map, default: %{})
 
@@ -303,9 +308,12 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
     # Edit mode keeps a band of empty rows under the lowest widget as the drop
     # area (and fills an empty board's pane); a viewer gets exactly the widgets.
     rows_shown =
-      if assigns.readonly,
-        do: max(extent, 1),
-        else: max(extent + @spare_rows, @empty_board_rows)
+      cond do
+        not assigns.readonly -> max(extent + @spare_rows, @empty_board_rows)
+        # Room for the "no widgets yet" hint.
+        extent == 0 -> @spare_rows
+        true -> extent
+      end
 
     assigns =
       assign(assigns,
@@ -316,13 +324,16 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       )
 
     ~H"""
-    <div class={["flex flex-col", not @readonly && "min-h-0 flex-1"]}>
+    <div class={["flex flex-col", (@fill or not @readonly) && "min-h-0 flex-1"]}>
+      <%!-- overflow-y-auto always: a pane with a bounded height (the builder,
+      or any pane in fullscreen) scrolls; an unbounded one just grows. --%>
       <div
         id={"#{@id_prefix}dashboard-grid-fit"}
         phx-hook="DashboardGridFit"
         class={[
-          "pk-board-pane relative",
-          if(@readonly, do: "", else: "flex-1 overflow-y-auto bg-base-200 p-3")
+          "pk-board-pane relative overflow-y-auto",
+          (@fill or not @readonly) && "flex-1",
+          not @readonly && "bg-base-200 p-3"
         ]}
       >
         <%!-- Empty-board hint floats over the surface; pointer-events-none so
@@ -506,9 +517,11 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       phx-hook={!@readonly && "DashboardResize"}
       class={[
         "sortable-item group/widget relative flex flex-col overflow-hidden rounded-lg border shadow-sm",
-        # Editing: the whole card is the drag handle (the drag hooks ignore
-        # presses on links, buttons and fields inside it).
-        not @readonly && [grip_class(@mode), "cursor-grab touch-none"],
+        # Editing: the whole card is the drag handle for a mouse (the drag
+        # hooks ignore presses on links, buttons and fields inside it). Not
+        # `touch-none`: a finger on a card still scrolls the pane; on a touch
+        # screen the pill below (always shown there) is what drags.
+        not @readonly && [grip_class(@mode), "cursor-grab"],
         # The lattice is gapless — this margin IS the visual gap between cards.
         @mode == "grid" && "m-[2px]",
         if(@hidden?,
@@ -538,7 +551,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       <div
         :if={not @readonly}
         class={[
-          "pk-widget-chrome absolute right-1 top-1 z-20 flex select-none items-center gap-0.5",
+          "pk-widget-chrome absolute right-1 top-1 z-20 flex touch-none select-none items-center gap-0.5",
           "rounded-md border border-base-300 bg-base-100/95 px-0.5 shadow-sm backdrop-blur-sm",
           "opacity-0 transition-opacity group-hover/widget:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         ]}
