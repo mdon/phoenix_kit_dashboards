@@ -1,8 +1,8 @@
 defmodule PhoenixKitDashboards.DashboardsTest do
   use PhoenixKitDashboards.DataCase, async: true
 
-  alias PhoenixKitDashboards.Grid
   alias PhoenixKitDashboards.Dashboards
+  alias PhoenixKitDashboards.Grid
   alias PhoenixKitDashboards.Lattice
   alias PhoenixKitDashboards.Layout
   alias PhoenixKitDashboards.Schemas.Dashboard
