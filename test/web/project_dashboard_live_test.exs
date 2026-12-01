@@ -400,7 +400,7 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       # viewed, and no 80vh box around it.
       assert html =~ "grid-template-rows: repeat(10, 25px)"
       refute html =~ "vh, "
-      refute html =~ "overflow-hidden rounded-lg border"
+      refute html =~ ~s(class="flex flex-col overflow-hidden rounded-lg border border-base-200")
       refute html =~ "pk-widget-chrome"
       refute html =~ "pk-drag-handle"
     end

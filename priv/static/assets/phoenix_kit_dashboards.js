@@ -349,7 +349,15 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
     destroyed() {
       if (this._onDown) this.el.removeEventListener("pointerdown", this._onDown);
+      var mid = !!this._onMove;
       this.stopTracking();
+      // Torn down mid-resize (the card removed): the neighbours it pushed go
+      // back to their own cells (grok, 2026-12-01).
+      if (mid) {
+        (this.siblings || []).forEach(function (s) {
+          s.el.setAttribute("style", s.style);
+        });
+      }
     },
 
     intVal(name, fallback) {
@@ -378,7 +386,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       var maxW = Math.min(this.maxW, room);
       var minW = Math.min(this.minW, room);
       var w = Math.max(minW, Math.min(maxW, Math.round((wpx + this.gapX) / this.strideX)));
-      var h = Math.max(this.minH, Math.min(this.maxH, Math.round((hpx + this.gapY) / this.strideY)));
+      // The server caps a height at the grid's 160 rows too.
+      var maxH = Math.min(this.maxH, 160);
+      var h = Math.max(Math.min(this.minH, maxH), Math.min(maxH, Math.round((hpx + this.gapY) / this.strideY)));
       return { w: w, h: h };
     },
 
@@ -675,7 +685,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
     destroyed() {
       if (this._onDown) this.el.removeEventListener("pointerdown", this._onDown);
+      var mid = !!this.item;
       this.finish();
+      if (mid) this.restore();
     },
 
     intVal(el, name, fallback) {
@@ -722,6 +734,10 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       this.h = this.intVal(item, "data-h", 2);
       this.origin = { x: this.intVal(item, "data-x", 0), y: this.intVal(item, "data-y", 0) };
       this.target = { x: this.origin.x, y: this.origin.y };
+      // Per gesture: a press-and-release with no move must never push the
+      // previous drag's verdict (grok, 2026-12-01).
+      this.changed = false;
+      this.previewed = false;
 
       // Every widget's cell and style (the server renders data-x/-y on all):
       // the preview re-settles them all on each cell change, and a cancel
@@ -963,7 +979,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     destroyed() {
       if (this._onDown) this.el.removeEventListener("pointerdown", this._onDown);
       if (this._onClick) this.el.removeEventListener("click", this._onClick, true);
+      var mid = this.dragging;
       this.cleanup();
+      if (mid) this.restoreCards();
     },
 
     arm(e, entry) {
