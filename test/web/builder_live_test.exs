@@ -100,10 +100,11 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
       html = render_hook(view, "add_widget_at", %{"key" => "core.note", "x" => 6, "y" => 3})
 
+      # Its column, risen to the top of an empty board.
       assert [inst] = Dashboards.get(dashboard.uuid).layout
-      assert %{"x" => 6, "y" => 3} = Layout.placement(inst, "l1")
+      assert %{"x" => 6, "y" => 0} = Layout.placement(inst, "l1")
       assert html =~ ~s(grid-column: 7 / span)
-      assert html =~ ~s(grid-row: 4 / span)
+      assert html =~ ~s(grid-row: 1 / span)
     end
 
     test "add_widget_px drops a catalog drag at exact px (pixel dashboard)", %{conn: conn} do
@@ -287,22 +288,23 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
 
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
-      # Anywhere on the grid — including below a gap.
+      # Dropped below the clock (16..28 × 0..8) in column 2: the note keeps
+      # the column and settles under the clock, which it overlaps.
       html = render_hook(view, "move_widget_grid", %{"id" => a, "x" => 2, "y" => 10})
+      saved = Dashboards.get(dashboard.uuid)
 
-      assert %{"x" => 2, "y" => 10} =
-               Layout.placement(hd(Dashboards.get(dashboard.uuid).layout), "l1")
-
+      assert %{"x" => 2, "y" => 8} = Dashboards.resolve_placement(saved, a, "l1")
+      assert %{"y" => 0} = Dashboards.resolve_placement(saved, b, "l1")
       assert html =~ ~s(grid-column: 3 / span)
-      assert html =~ ~s(grid-row: 11 / span)
+      assert html =~ ~s(grid-row: 9 / span)
 
-      # An occupied spot is refused (crafted event; the hook never offers one).
-      render_hook(view, "move_widget_grid", %{"id" => b, "x" => 2, "y" => 10})
-
-      refute match?(
-               %{"x" => 2, "y" => 10},
-               Dashboards.resolve_placement(Dashboards.get(dashboard.uuid), b, "l1")
-             )
+      # Dropping the clock (from above) onto the note's spot is never refused
+      # (Max's boss, 2026-12-01): the clock takes it and the note, which now
+      # fits above, rises there — the two swap.
+      render_hook(view, "move_widget_grid", %{"id" => b, "x" => 2, "y" => 8})
+      saved = Dashboards.get(dashboard.uuid)
+      assert %{"x" => 2, "y" => 8} = Dashboards.resolve_placement(saved, b, "l1")
+      assert %{"x" => 2, "y" => 0} = Dashboards.resolve_placement(saved, a, "l1")
     end
 
     test "resize_widget_to sets an absolute span (corner-drag), clamped", %{conn: conn} do
@@ -316,10 +318,11 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       render_hook(view, "resize_widget_to", %{"id" => id, "w" => 8, "h" => 5})
       assert %{"w" => 8, "h" => 5} = grid(dashboard.uuid)
 
-      # An out-of-range span is clamped to the SCREENFUL, never persisted raw.
+      # An out-of-range span is clamped (columns, the grid's row cap), never
+      # persisted raw.
       render_hook(view, "resize_widget_to", %{"id" => id, "w" => 999, "h" => 999})
       %{"w" => w, "h" => h} = grid(dashboard.uuid)
-      assert w <= 64 and h <= 36
+      assert w <= 64 and h <= 160
     end
 
     test "each widget card carries the resize hook + min/max bounds for the drag", %{conn: conn} do

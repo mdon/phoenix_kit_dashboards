@@ -95,8 +95,68 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     return { w: Math.max(w, 1), h: Math.max(h, 1) };
   }
 
+  // Push and compact — the client half of `PhoenixKitDashboards.Grid.settle/3`,
+  // step for step, so the drag preview is exactly what the server stores.
+  // `items` are {id, x, y, w, h}; `pinned` (an id or null) keeps the cell it
+  // was given; every other widget, in reading order of its current cell (y,
+  // x, id), takes the highest free row in its own columns; then everything
+  // floats as high as it can. Returns new objects in the input order.
+  var MAX_ROWS = 160;
+
+  function toInt(v, d) {
+    var n = typeof v === "number" ? v : parseInt(v, 10);
+    return isFinite(n) ? Math.trunc(n) : d;
+  }
+
+  function settle(items, cols, pinned) {
+    var norm = items.map(function (it) {
+      var w = Math.min(Math.max(toInt(it.w, 1), 1), cols);
+      var h = Math.min(Math.max(toInt(it.h, 1), 1), MAX_ROWS);
+      var x = Math.min(Math.max(toInt(it.x, 0), 0), cols - w);
+      var y = Math.min(Math.max(toInt(it.y, 0), 0), MAX_ROWS - h);
+      return { id: it.id, x: x, y: y, w: w, h: h };
+    });
+
+    function byReading(a, b) {
+      if (a.y !== b.y) return a.y - b.y;
+      if (a.x !== b.x) return a.x - b.x;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    }
+
+    function rise(it, placed) {
+      var y = 0;
+      while (rectsOverlap(it.x, y, it.w, it.h, placed)) y++;
+      return { id: it.id, x: it.x, y: y, w: it.w, h: it.h };
+    }
+
+    var pin = null;
+    var rest = [];
+    norm.forEach(function (it) {
+      if (pin === null && pinned != null && it.id === pinned) pin = it;
+      else rest.push(it);
+    });
+
+    var placed = pin ? [pin] : [];
+    rest.slice().sort(byReading).forEach(function (it) {
+      placed.push(rise(it, placed));
+    });
+
+    var floated = [];
+    placed.slice().sort(byReading).forEach(function (it) {
+      floated.push(rise(it, floated));
+    });
+
+    var byId = {};
+    floated.forEach(function (it) {
+      byId[it.id] = it;
+    });
+    return norm.map(function (it) {
+      return byId[it.id];
+    });
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { rectsOverlap: rectsOverlap, fitSpan: fitSpan };
+    module.exports = { rectsOverlap: rectsOverlap, fitSpan: fitSpan, settle: settle };
   }
 
   window.PhoenixKitDashboardsHooks.DashboardFreeDrag = {
