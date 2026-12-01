@@ -313,7 +313,7 @@ defmodule PhoenixKitDashboards.Dashboards do
           keyword()
         ) ::
           {:ok, Dashboard.t()}
-          | {:error, :stale | :unknown_widget | :occupied | Ecto.Changeset.t()}
+          | {:error, :stale | :unknown_widget | Ecto.Changeset.t()}
   def add_widget_at(%Dashboard{} = dashboard, widget_key, layout_id, x, y, opts \\ [])
       when is_binary(layout_id) and is_integer(x) and is_integer(y) do
     case Registry.get(widget_key) do
@@ -482,7 +482,7 @@ defmodule PhoenixKitDashboards.Dashboards do
           String.t(),
           integer(),
           integer()
-        ) :: {:ok, Dashboard.t()} | {:error, :stale | :occupied | Ecto.Changeset.t()}
+        ) :: {:ok, Dashboard.t()} | {:error, :stale | Ecto.Changeset.t()}
   def place_widget_grid(%Dashboard{} = dashboard, instance_id, layout_id, x, y)
       when is_binary(layout_id) and is_integer(x) and is_integer(y) do
     dashboard = materialize_grid(dashboard, layout_id)
@@ -608,8 +608,9 @@ defmodule PhoenixKitDashboards.Dashboards do
   # ── Grid layouts (user-defined named grids) ────────────────────────
   #
   # A grid dashboard is composed of an ordered list of LAYOUTS stored in
-  # config["layouts"] = [%{"id","name","cols","rows"}] — each is EXACTLY ONE
-  # SCREENFUL on the gapless 25px lattice (see `PhoenixKitDashboards.Lattice`).
+  # config["layouts"] = [%{"id","name","cols","rows"}] — each a column count
+  # dividing the board's width, rows a real 25px (see
+  # `PhoenixKitDashboards.Lattice`; the stored rows no longer bound anything).
   # Widgets are dashboard-level; each widget's geometry is embedded per layout
   # id (item["bp"][layout_id]). A layout without a stored placement for a
   # widget packs it first-fit at render (pinned on first edit).

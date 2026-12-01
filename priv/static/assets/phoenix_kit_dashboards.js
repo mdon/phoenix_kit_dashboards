@@ -10,8 +10,9 @@
 //   DashboardCatalogDrag — drag a widget type out of the catalog onto the canvas
 //   DashboardFreeDrag    — pixel-canvas move (left/top px)
 //   DashboardResize      — corner resize (cells in grid, px in pixel mode)
-//   DashboardGridFit / DashboardFreeFit / DashboardFitScreen / DashboardFullscreen
-//                        — fit-scaling, fit-to-screen, and fullscreen helpers
+//   DashboardFreeFit / DashboardFitScreen / DashboardFullscreen
+//                        — pixel-canvas fit, fit-to-screen, and fullscreen helpers
+//   DashboardGridFit     — a no-op kept by name (the grid board is plain CSS now)
 //   DashboardVisibility  — reports viewport width so a dashboard mounts fitted
 window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
@@ -352,29 +353,42 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       return n * stride - gap;
     },
 
-    // The snapped + fitted cell size for a raw px request: nearest whole cells,
-    // clamped to the widget's min/max — and to what FITS at the widget's cell
-    // anchor (grid edge / nearest neighbour), mirroring the server's
-    // Grid.fit_size so the preview, the final style, and the persisted result
-    // all agree. Width fits first (at the pre-drag height), then height at the
-    // fitted width.
+    // The snapped cell size for a raw px request: nearest whole cells, clamped
+    // to the widget's min/max and to the columns left from its own column —
+    // never cut short by a neighbour (the neighbours make room: see
+    // pushPreview). Mirrors the server's resize_widget/5.
     fitCells(wpx, hpx) {
-      var w = Math.max(this.minW, Math.min(this.maxW, Math.round((wpx + this.gapX) / this.strideX)));
+      var room = isNaN(this.gridX) ? this.maxW : Math.max(this.cols - this.gridX, 1);
+      var maxW = Math.min(this.maxW, room);
+      var minW = Math.min(this.minW, room);
+      var w = Math.max(minW, Math.min(maxW, Math.round((wpx + this.gapX) / this.strideX)));
       var h = Math.max(this.minH, Math.min(this.maxH, Math.round((hpx + this.gapY) / this.strideY)));
-      if (isNaN(this.gridX) || isNaN(this.gridY)) return { w: w, h: h };
+      return { w: w, h: h };
+    },
 
-      return fitSpan(
-        w,
-        h,
-        this.gridX,
-        this.gridY,
-        this.cols,
-        this.maxRows(),
-        this.minW,
-        this.minH,
-        this.startH,
-        this.blockers
-      );
+    // Grid: the layout the server will store for this size — the card keeps
+    // its cell, the others settle around it (the same `settle` as the drag).
+    // Neighbours move live; the card's own final row is returned for the drop.
+    pushPreview(w, h) {
+      if (!this.siblings || isNaN(this.gridX) || isNaN(this.gridY)) return null;
+      var id = this.el.getAttribute("data-id");
+      var items = this.siblings.map(function (s) {
+        return { id: s.id, x: s.x, y: s.y, w: s.w, h: s.h };
+      });
+      items.push({ id: id, x: this.gridX, y: this.gridY, w: w, h: h });
+      var out = settle(items, this.cols, id);
+      var mine = null;
+      for (var i = 0; i < out.length; i++) {
+        var p = out[i];
+        if (p.id === id) {
+          mine = p;
+          continue;
+        }
+        var sib = this.siblingsById[p.id];
+        sib.el.style.gridColumn = p.x + 1 + " / span " + p.w;
+        sib.el.style.gridRow = p.y + 1 + " / span " + p.h;
+      }
+      return mine;
     },
 
     // Highlight the whole-cell rectangle the widget will snap to (grid resize), so
@@ -404,6 +418,7 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       el.style.width = this.spanPx(w, this.strideX, this.gapX) + "px";
       el.style.height = this.spanPx(h, this.strideY, this.gapY) + "px";
       el.textContent = w + " × " + h;
+      this.pushPreview(w, h);
     },
 
     clearSnapPreview() {
@@ -463,23 +478,28 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         this.maxPxW = this.spanPx(this.maxW, this.strideX, this.gapX);
         this.minPxH = this.spanPx(this.minH, this.strideY, this.gapY);
         this.maxPxH = this.spanPx(this.maxH, this.strideY, this.gapY);
-        // Explicit cell anchor + the other widgets' cells: the snap target must
-        // GROW UNTIL BLOCKED by a neighbour or the grid edge (mirrors the
-        // server's Grid.fit_size), and the final style keeps the x/y anchor.
+        // Explicit cell anchor + the other widgets' cells and styles: the
+        // neighbours are pushed live (pushPreview) and restored on a cancel.
         this.gridX = parseInt(card.getAttribute("data-x"), 10);
         this.gridY = parseInt(card.getAttribute("data-y"), 10);
         this.cols = parent ? parseInt(parent.getAttribute("data-cols"), 10) || 12 : 12;
-        this.blockers = [];
+        this.siblings = [];
+        this.siblingsById = {};
         if (parent && !isNaN(this.gridX) && !isNaN(this.gridY)) {
           var sibs = parent.querySelectorAll(".sortable-item[data-id]");
           for (var i = 0; i < sibs.length; i++) {
             if (sibs[i] === card) continue;
-            this.blockers.push({
+            var sib = {
+              el: sibs[i],
+              id: sibs[i].getAttribute("data-id"),
+              style: sibs[i].getAttribute("style") || "",
               x: parseInt(sibs[i].getAttribute("data-x"), 10) || 0,
               y: parseInt(sibs[i].getAttribute("data-y"), 10) || 0,
               w: parseInt(sibs[i].getAttribute("data-w"), 10) || 1,
               h: parseInt(sibs[i].getAttribute("data-h"), 10) || 1
-            });
+            };
+            this.siblings.push(sib);
+            this.siblingsById[sib.id] = sib;
           }
         }
       }
@@ -545,17 +565,18 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         return;
       }
 
-      // Grid: snap to the nearest whole cell that FITS (fitCells — grid edge +
-      // neighbours) and swap the drag's px size for the snapped span, keeping
-      // the explicit x/y anchor.
+      // Grid: snap to the nearest whole cells and swap the drag's px size for
+      // the snapped span; the layout settles exactly as the server will store
+      // it (the card keeps its column; it may only rise into free rows).
       var fitted = this.fitCells(pxW, pxH);
       var w = fitted.w;
       var h = fitted.h;
+      var mine = this.pushPreview(w, h);
       card.style.width = "";
       card.style.height = "";
       if (!isNaN(this.gridX) && !isNaN(this.gridY)) {
         card.style.gridColumn = this.gridX + 1 + " / span " + w;
-        card.style.gridRow = this.gridY + 1 + " / span " + h;
+        card.style.gridRow = (mine ? mine.y : this.gridY) + 1 + " / span " + h;
       } else {
         card.style.gridColumn = "span " + w;
         card.style.gridRow = "span " + h;
@@ -572,6 +593,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       this.stopTracking();
       this.el.setAttribute("style", this.origStyle || "");
       this.el.classList.remove("pk-resizing");
+      (this.siblings || []).forEach(function (s) {
+        s.el.setAttribute("style", s.style);
+      });
     },
 
     stopTracking() {
@@ -643,21 +667,29 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       return isNaN(v) ? fallback : v;
     },
 
-    // Per-cell stride + per-axis scale from the live grid, so cell math holds
-    // at any fit-scale and lattice size. The lattice is GAPLESS with explicit
-    // template rows — strides come straight from the grid's dimensions.
+    // Per-cell stride from the live grid: columns divide the board's width,
+    // rows are a real `data-row-px` (the board grows downward rather than
+    // shrinking). The scale terms stay for a host that transforms the page.
     metrics() {
       var cols = this.intVal(this.el, "data-cols", 64);
       var rows = this.intVal(this.el, "data-max-rows", 36);
+      var rowPx = this.intVal(this.el, "data-row-px", 0);
       var rect = this.el.getBoundingClientRect();
       return {
         cols: cols,
         maxRows: rows,
         strideX: this.el.offsetWidth / cols,
-        strideY: this.el.offsetHeight / rows,
+        strideY: rowPx || this.el.offsetHeight / rows,
         scaleX: this.el.offsetWidth ? rect.width / this.el.offsetWidth : 1,
         scaleY: this.el.offsetHeight ? rect.height / this.el.offsetHeight : 1
       };
+    },
+
+    // A phone-width board is one column in reading order (CSS): cells mean
+    // nothing there, so nothing is dragged.
+    singleColumn() {
+      var t = getComputedStyle(this.el).gridTemplateColumns || "";
+      return t.trim().split(/\s+/).length <= 1;
     },
 
     startDrag(e, item) {
@@ -665,26 +697,34 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       // A 0-size grid (hidden pane, pre-layout) would divide into NaN cells —
       // refuse the drag instead of pushing nonsense placements.
       if (!this.el.offsetWidth || !this.el.offsetHeight) return;
+      if (this.singleColumn()) return;
       this.item = item;
+      this.id = item.getAttribute("data-id");
       this.pointerId = e.pointerId;
       this.m = this.metrics();
       this.w = this.intVal(item, "data-w", 4);
       this.h = this.intVal(item, "data-h", 2);
       this.origin = { x: this.intVal(item, "data-x", 0), y: this.intVal(item, "data-y", 0) };
-      this.pos = { x: this.origin.x, y: this.origin.y };
-      this.origStyle = item.getAttribute("style") || "";
+      this.target = { x: this.origin.x, y: this.origin.y };
 
-      // Cell occupancy of every OTHER widget (server renders data-x/-y on all).
-      this.blockers = [];
+      // Every widget's cell and style (the server renders data-x/-y on all):
+      // the preview re-settles them all on each cell change, and a cancel
+      // puts every style back.
+      this.cards = [];
+      this.cardsById = {};
       var sibs = this.el.querySelectorAll(".sortable-item[data-id]");
       for (var i = 0; i < sibs.length; i++) {
-        if (sibs[i] === item) continue;
-        this.blockers.push({
+        var c = {
+          el: sibs[i],
+          id: sibs[i].getAttribute("data-id"),
+          style: sibs[i].getAttribute("style") || "",
           x: this.intVal(sibs[i], "data-x", 0),
           y: this.intVal(sibs[i], "data-y", 0),
           w: this.intVal(sibs[i], "data-w", 1),
           h: this.intVal(sibs[i], "data-h", 1)
-        });
+        };
+        this.cards.push(c);
+        this.cardsById[c.id] = c;
       }
 
       var rect = item.getBoundingClientRect();
@@ -771,14 +811,11 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       document.addEventListener("pointercancel", this._onCancel);
     },
 
-    collides(x, y) {
-      return rectsOverlap(x, y, this.w, this.h, this.blockers);
-    },
-
-    // The cell under the CLONE's top-left corner (the box the user is placing),
-    // in unscaled grid coordinates. The preview only moves onto a legal spot:
-    // in-bounds and collision-free — otherwise it stays at the last valid cell,
-    // so what you see is always exactly what a drop commits.
+    // The cell under the CLONE's top-left corner (the box the user is
+    // placing), in grid coordinates. ANY cell is a target: the dragged widget
+    // is pinned there and the rest settle around it (`settle`, the same steps
+    // as the server's Grid.settle/3) — the other widgets move live, so the
+    // preview is exactly the layout a drop stores. Nothing is ever refused.
     track() {
       var gridRect = this.el.getBoundingClientRect();
       var cloneRect = this.clone.getBoundingClientRect();
@@ -789,32 +826,53 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       var ty = Math.round(cssTop / this.m.strideY);
       tx = Math.max(0, Math.min(this.m.cols - this.w, tx));
       // Mirror the server's row cap (Grid.max_rows).
-      ty = Math.max(0, Math.min(this.m.maxRows - this.h, ty));
+      ty = Math.max(0, Math.min(160 - this.h, ty));
 
-      if ((tx !== this.pos.x || ty !== this.pos.y) && !this.collides(tx, ty)) {
-        this.pos = { x: tx, y: ty };
-        this.item.style.gridColumn = tx + 1 + " / span " + this.w;
-        this.item.style.gridRow = ty + 1 + " / span " + this.h;
+      if (tx === this.target.x && ty === this.target.y && this.previewed) return;
+      this.target = { x: tx, y: ty };
+      this.previewed = true;
+
+      var id = this.id;
+      var items = this.cards.map(function (c) {
+        return c.id === id
+          ? { id: c.id, x: tx, y: ty, w: c.w, h: c.h }
+          : { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h };
+      });
+      var out = settle(items, this.m.cols, id);
+      var changed = false;
+      for (var i = 0; i < out.length; i++) {
+        var p = out[i];
+        var c = this.cardsById[p.id];
+        if (p.x !== c.x || p.y !== c.y) changed = true;
+        c.el.style.gridColumn = p.x + 1 + " / span " + p.w;
+        c.el.style.gridRow = p.y + 1 + " / span " + p.h;
       }
+      this.changed = changed;
     },
 
     drop() {
       var item = this.item;
-      var moved = item && (this.pos.x !== this.origin.x || this.pos.y !== this.origin.y);
-      var pos = this.pos;
+      var target = this.target;
+      var changed = this.changed;
       this.finish();
-      if (!item || !moved) return;
-      item.setAttribute("data-x", pos.x);
-      item.setAttribute("data-y", pos.y);
-      this.pushEvent("move_widget_grid", { id: item.getAttribute("data-id"), x: pos.x, y: pos.y });
+      if (!item || !changed) {
+        if (item) this.restore();
+        return;
+      }
+      this.pushEvent("move_widget_grid", { id: this.id, x: target.x, y: target.y });
+    },
+
+    // Every card back to its pre-drag style (a cancelled or empty gesture).
+    restore() {
+      (this.cards || []).forEach(function (c) {
+        c.el.setAttribute("style", c.style);
+      });
     },
 
     // Cancelled gesture: back to the pre-drag placement.
     cancel() {
-      var item = this.item;
-      var origStyle = this.origStyle;
       this.finish();
-      if (item) item.setAttribute("style", origStyle);
+      this.restore();
     },
 
     finish() {
@@ -830,6 +888,7 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         this.clone.remove();
         this.clone = null;
       }
+      this.previewed = false;
       if (this.item) {
         // Keep the (possibly moved) grid placement; drop only the drag styling.
         this.item.style.opacity = "";
@@ -967,22 +1026,28 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       if (this.grid) {
         var cols = parseInt(this.grid.getAttribute("data-cols"), 10) || 64;
         var rows = parseInt(this.grid.getAttribute("data-max-rows"), 10) || 36;
+        var rowPx = parseInt(this.grid.getAttribute("data-row-px"), 10) || 0;
         var rect0 = this.grid.getBoundingClientRect();
         this.m = {
           cols: cols,
           maxRows: rows,
           strideX: this.grid.offsetWidth / cols,
-          strideY: this.grid.offsetHeight / rows,
+          strideY: rowPx || this.grid.offsetHeight / rows,
           scaleX: this.grid.offsetWidth ? rect0.width / this.grid.offsetWidth : 1,
           scaleY: this.grid.offsetHeight ? rect0.height / this.grid.offsetHeight : 1
         };
         this.w = Math.min(this.defW, cols);
         // Clamp height like the server does — the preview must match the drop.
-        this.h = Math.min(this.defH, rows);
-        this.blockers = [];
+        this.h = Math.min(this.defH, 160);
+        // The placed widgets and their styles: they make room live while the
+        // new one is held over the board, and go back when it leaves.
+        this.cards = [];
         var sibs = this.grid.querySelectorAll(".sortable-item[data-id]");
         for (var i = 0; i < sibs.length; i++) {
-          this.blockers.push({
+          this.cards.push({
+            el: sibs[i],
+            id: sibs[i].getAttribute("data-id"),
+            style: sibs[i].getAttribute("style") || "",
             x: parseInt(sibs[i].getAttribute("data-x"), 10) || 0,
             y: parseInt(sibs[i].getAttribute("data-y"), 10) || 0,
             w: parseInt(sibs[i].getAttribute("data-w"), 10) || 1,
@@ -1024,14 +1089,11 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       document.body.style.cursor = "grabbing";
     },
 
-    collides(x, y) {
-      return rectsOverlap(x, y, this.w, this.h, this.blockers);
-    },
-
-    // The would-be placement under the pointer. Only a FREE, in-pane spot is a
-    // target (shown as a dashed footprint in the grid); anything else — outside
-    // the drop pane, back over the catalog, or an occupied cell — clears it, so
-    // a drop is exactly "place where the preview shows" or a cancel.
+    // The would-be placement under the pointer. Any cell of the board is a
+    // target: the new widget is pinned there and the placed ones settle
+    // around it (`settle`, as the server's add_widget_at does), shown live
+    // with a dashed footprint where it will land. Outside the board, or back
+    // over the catalog, there is no target and everything goes back.
     track(ev) {
       // Whether the pointer is over the (still-visible) catalog panel. Use rect
       // math, NOT ev.target.closest(): on touch the pointerdown target keeps
@@ -1072,13 +1134,20 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         var tx = Math.floor((ev.clientX - rect.left) / this.m.scaleX / this.m.strideX);
         var ty = Math.floor((ev.clientY - rect.top) / this.m.scaleY / this.m.strideY);
         tx = Math.max(0, Math.min(this.m.cols - this.w, tx));
-        ty = Math.max(0, Math.min(this.m.maxRows - this.h, ty));
-        if (this.collides(tx, ty)) {
-          this.target = null;
-          this.hidePreview();
-        } else {
+        ty = Math.max(0, Math.min(160 - this.h, ty));
+        if (!this.target || this.target.x !== tx || this.target.y !== ty) {
           this.target = { x: tx, y: ty };
-          this.showGridPreview(tx, ty);
+          var items = this.cards.map(function (c) {
+            return { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h };
+          });
+          items.push({ id: "\u0000new", x: tx, y: ty, w: this.w, h: this.h });
+          var out = settle(items, this.m.cols, "\u0000new");
+          var mine = out[out.length - 1];
+          for (var i = 0; i < this.cards.length; i++) {
+            this.cards[i].el.style.gridColumn = out[i].x + 1 + " / span " + out[i].w;
+            this.cards[i].el.style.gridRow = out[i].y + 1 + " / span " + out[i].h;
+          }
+          this.showGridPreview(mine.x, mine.y);
         }
       } else if (this.canvas) {
         var crect = this.canvas.getBoundingClientRect();
@@ -1123,6 +1192,13 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
     hidePreview() {
       if (this.preview) this.preview.style.display = "none";
+      this.restoreCards();
+    },
+
+    restoreCards() {
+      (this.cards || []).forEach(function (c) {
+        c.el.setAttribute("style", c.style);
+      });
     },
 
     drop() {
@@ -1144,6 +1220,7 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     cancel() {
       if (this.dragging) this.suppressUntil = performance.now() + 350;
       this.cleanup();
+      this.restoreCards();
     },
 
     cleanup() {
@@ -1260,96 +1337,13 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
   // exactly); otherwise the artboard shrinks to fit a smaller pane or floats
   // centered at natural size in a bigger one — never blown up. Editable at
   // any scale; re-fits on resize / fullscreen change (both fire the RO).
+  // `DashboardGridFit` — kept as a name only. A grid board used to be a
+  // fixed screenful scaled into its pane (shrunk, or floating with space
+  // around it); it now fills the pane's width with real-px rows and grows
+  // downward, which is plain CSS. The hook stays so a page rendered by an
+  // older server still mounts cleanly.
   window.PhoenixKitDashboardsHooks.DashboardGridFit = {
-    mounted() {
-      var self = this;
-      // Guarded like DashboardFreeFit — the window `resize` listener below is the
-      // fallback where ResizeObserver is unavailable.
-      if (typeof ResizeObserver === "function") {
-        this._ro = new ResizeObserver(function () {
-          self.fit();
-        });
-        this._ro.observe(this.el);
-      }
-      this._onResize = function () {
-        self.fit();
-      };
-      window.addEventListener("resize", this._onResize);
-      this.fit();
-    },
-
-    updated() {
-      this.fit();
-    },
-
-    destroyed() {
-      if (this._ro) this._ro.disconnect();
-      window.removeEventListener("resize", this._onResize);
-    },
-
-    // ONE SCREENFUL, NEVER SCROLLS. The design canvas (cols*25 x rows*25)
-    // scales into the pane:
-    //  - when the pane's shape roughly matches the layout's (per-axis scales
-    //    within ~4% of each other), scale each axis independently — the
-    //    board fills the pane edge-to-edge, cells go imperceptibly
-    //    non-square, no orphan strip;
-    //  - beyond that tolerance, uniform scale + letterbox: an intact
-    //    artboard, centered (designing a portrait layout on a landscape
-    //    monitor shows a phone-shaped frame — never distortion).
-    fit() {
-      var canvas = this.el.querySelector(".pk-grid-scale-canvas");
-      var spacer = this.el.querySelector(".pk-grid-scale-spacer");
-      if (!canvas || !spacer) return;
-
-      var designW = parseFloat(this.el.getAttribute("data-design-width")) || canvas.offsetWidth;
-      var designH = parseFloat(this.el.getAttribute("data-design-height")) || canvas.offsetHeight;
-      if (!designW || !designH) return;
-
-      var cs = getComputedStyle(this.el);
-      var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-      var availW = this.el.clientWidth - padX;
-      var availH = this.el.clientHeight - padY;
-      if (availW <= 0 || availH <= 0) return;
-
-      var sx = availW / designW;
-      var sy = availH / designH;
-      // Tight on purpose: the stretch exists to absorb Fit-screen rounding
-      // (±half a cell ≈ 1-2%), and anything past ~4% visibly distorts the
-      // board's shape — a Square layout must LOOK square.
-      var TOLERANCE = 1.04;
-
-      // STANDARD CELLS: the lattice cell is a real 25px, and the stretch only
-      // absorbs the last few % so a fitted screen fills exactly edge-to-edge.
-      // Anything else renders as an intact artboard: shrunk to fit when the
-      // pane is smaller, FLOATING CENTERED at natural size when it's bigger —
-      // never blown up (a bigger display wants its own fitted layout).
-      if (Math.max(sx, sy) / Math.min(sx, sy) > TOLERANCE || Math.min(sx, sy) > TOLERANCE) {
-        sx = sy = Math.min(sx, sy, 1);
-      }
-
-      // NATIVE sizing, no transform: the grid re-lays-out at the fitted size,
-      // so text and SVG (the analog clock!) render undistorted and crisp —
-      // only the CELL RECTANGLES go imperceptibly non-square in stretch mode.
-      canvas.style.transform = "";
-      canvas.style.width = designW * sx + "px";
-      canvas.style.height = designH * sy + "px";
-      // Widgets clamp their cq type into a consistent px range; the scale var
-      // keeps those clamps proportional when the board renders scaled down.
-      canvas.style.setProperty("--pk-scale", String(Math.min(sx, sy)));
-
-      // The spacer carries the fitted dims; the flex-centered pane positions it.
-      spacer.style.width = designW * sx + "px";
-      spacer.style.height = designH * sy + "px";
-      canvas.style.opacity = "1";
-
-      canvas.style.animation = "none";
-
-      // The caption is editor chrome below the board — show it only when the
-      // letterbox leaves room there (stretch mode fills edge-to-edge).
-      var caption = this.el.querySelector(".pk-grid-caption");
-      if (caption) caption.style.display = availH - designH * sy >= 20 ? "" : "none";
-    },
+    mounted() {}
   };
 
   // `DashboardFitScreen` — the Layout bar's "Fit screen" button: report the
