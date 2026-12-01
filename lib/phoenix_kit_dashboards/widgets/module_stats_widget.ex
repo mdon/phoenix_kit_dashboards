@@ -195,10 +195,10 @@ defmodule PhoenixKitDashboards.Widgets.ModuleStatsWidget do
     _ -> false
   end
 
-  # Scale-aware self-fit type: grows with the slot (cq units) but clamped to
-  # a consistent px range so widgets stay cohesive at any box size; the
-  # --pk-scale var (set by the fit hook) keeps the clamp proportional in
-  # scaled previews.
+  # Self-fit type: grows with the slot (cq units) but clamped to a consistent
+  # px range so widgets stay cohesive at any box size. `--pk-scale` is honoured
+  # if a host sets it on a scaled preview; nothing in this package sets it
+  # since the grid stopped scaling (it defaults to 1).
   defp fit_text(min_px, cq, max_px) do
     "font-size: clamp(calc(#{min_px}px * var(--pk-scale, 1)), #{cq}, calc(#{max_px}px * var(--pk-scale, 1)))"
   end

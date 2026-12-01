@@ -64,7 +64,7 @@ The module hooks ship via `js_sources/0` (`priv/static/assets/phoenix_kit_dashbo
 `DashboardGridDrag`, `DashboardCatalogDrag`, `DashboardFreeDrag` (free canvas —
 moves the card via `left/top` and pushes `move_widget_to %{id, fx, fy}` in
 exact px), `DashboardResize`, the pixel canvas's `DashboardFreeFit`,
-`DashboardFullscreen`, `DashboardVisibility` (reports viewport width and pauses
+`DashboardFullscreen`, `DashboardVisibility` (pauses
 the server's refresh loop while the tab is hidden), and two kept by name only:
 `DashboardGridFit` (a no-op now that the grid is plain CSS) and
 `DashboardFitScreen` (its button is gone). All are enhancement only. Do not

@@ -304,11 +304,9 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLive do
         {gettext("The dashboard pinned to this project is not shared — only shared dashboards can be pinned here.")}
       </.empty_note>
 
-      <div
-        :if={@state == :ok and @mode == "grid"}
-        class="flex flex-col overflow-hidden rounded-lg border border-base-200"
-        style={"height: min(75vh, #{@design_h + 40}px);"}
-      >
+      <%!-- The board grows with its widgets and the page scrolls (zai,
+      2026-12-01: a fixed min(75vh) box clipped a grown board mid-row). --%>
+      <div :if={@state == :ok and @mode == "grid"} class="flex flex-col">
         <.grid_mode
           dashboard={@dashboard}
           scope={@phoenix_kit_current_scope}
