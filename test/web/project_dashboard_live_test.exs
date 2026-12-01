@@ -399,7 +399,8 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       # The note's 10 rows, at a real 25px each — no spare drop rows when
       # viewed, and no 80vh box around it.
       assert html =~ "grid-template-rows: repeat(10, 25px)"
-      refute html =~ "80vh"
+      refute html =~ "vh, "
+      refute html =~ "overflow-hidden rounded-lg border"
       refute html =~ "pk-widget-chrome"
       refute html =~ "pk-drag-handle"
     end

@@ -20,12 +20,9 @@ defmodule PhoenixKitDashboards.Lattice do
   @max_dim 160
   @min_dim 4
 
-  # Stretch tolerance: the canvas fills the pane with independent per-axis
-  # scales when both stay within this ratio of 1 and of each other (cells go
-  # imperceptibly non-square, no orphan strip). Tight on purpose — it only
-  # absorbs Fit-screen rounding (±half a cell), and anything past ~4%
-  # visibly distorts the board's shape (a Square layout must LOOK square).
-  # Beyond it: shrink-to-fit or float-at-natural-size — never blown up.
+  # Stretch tolerance of the retired fixed-screen fit (the grid board now
+  # fills its pane's width with real 25px rows, which needs no fitting).
+  # Kept only because it is public API; nothing in this package reads it.
   @stretch_tolerance 1.04
 
   @doc "The nominal square cell size in design px."
@@ -48,7 +45,7 @@ defmodule PhoenixKitDashboards.Lattice do
   @spec min_dim() :: pos_integer()
   def min_dim, do: @min_dim
 
-  @doc "Per-axis stretch tolerance (see moduledoc)."
+  @doc "The retired fixed-screen fit's stretch tolerance; unused since the board fills its pane's width."
   @spec stretch_tolerance() :: float()
   def stretch_tolerance, do: @stretch_tolerance
 
