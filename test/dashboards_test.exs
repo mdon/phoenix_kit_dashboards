@@ -294,13 +294,15 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       assert {:error, :unknown_widget} = Dashboards.add_widget(dashboard, "nope.missing")
     end
 
-    test "add_widget clamps the seeded span to a tiny layout's dims", %{dashboard: dashboard} do
-      # A 4x4 screenful can't hold the note's 16x8 default — the seed clamps
-      # to the layout so no part of the widget lands past the edges.
+    test "add_widget clamps the seeded width to a narrow layout's columns", %{
+      dashboard: dashboard
+    } do
+      # Four columns can't hold the note's 16-wide default — the width clamps
+      # to them; the height stands, since the board grows downward.
       {:ok, tiny} = Dashboards.set_grid_dims(dashboard, "l1", 4, 4)
       {:ok, tiny} = Dashboards.add_widget(tiny, "core.note")
       [instance] = tiny.layout
-      assert %{"x" => 0, "y" => 0, "w" => 4, "h" => 4} = Layout.placement(instance, "l1")
+      assert %{"x" => 0, "y" => 0, "w" => 4, "h" => 8} = Layout.placement(instance, "l1")
     end
 
     test "remove_widget drops the instance by id", %{dashboard: dashboard} do
@@ -395,11 +397,12 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       assert {:ok, small} = Dashboards.resize_widget(dashboard, id, "l1", 0, 0)
       assert %{"w" => 8, "h" => 4} = Layout.placement(hd(small.layout), "l1")
 
-      # The default layout is a 64×36 screenful → the span clamps to it (a
-      # widget can never resize past the screenful's edges). Thread `small`:
-      # the optimistic lock rejects a second write from the stale `dashboard`.
+      # The width clamps to the layout's 64 columns, the height to the grid's
+      # hard cap (the board grows downward, so the layout's rows are no
+      # bound). Thread `small`: the optimistic lock rejects a second write
+      # from the stale `dashboard`.
       assert {:ok, big} = Dashboards.resize_widget(small, id, "l1", 999, 999)
-      assert %{"w" => 64, "h" => 36} = Layout.placement(hd(big.layout), "l1")
+      assert %{"w" => 64, "h" => 160} = Layout.placement(hd(big.layout), "l1")
     end
 
     test "the resize floor follows the instance's selected VIEW (per-view min_size)", %{
@@ -493,18 +496,18 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       assert %{"w" => 12, "h" => 4} = Dashboards.resolve_placement(kept, clock, "l1")
     end
 
-    test "grows until blocked by a neighbouring widget, never onto it", %{
-      dashboard: dashboard,
-      id: id
-    } do
-      # Park a second widget at (24, 0) — growing the first (at 0,0) past 24
-      # wide would overlap it, so the resize clamps to 24.
+    test "a resize that covers a neighbour pushes it down", %{dashboard: dashboard, id: id} do
+      # A clock beside the note at (24, 0); the note grown to 40 wide now
+      # covers that spot, so the clock moves under it — the resize is never
+      # cut short (Max's boss, 2026-12-01: widgets that would not go where
+      # they looked like they should).
       {:ok, d} = Dashboards.add_widget(dashboard, "core.clock")
       other = List.last(d.layout)["id"]
       {:ok, d} = Dashboards.place_widget_grid(d, other, "l1", 24, 0)
 
       assert {:ok, resized} = Dashboards.resize_widget(d, id, "l1", 40, 8)
-      assert %{"w" => 24, "h" => 8} = Layout.placement(hd(resized.layout), "l1")
+      assert %{"w" => 40, "h" => 8} = Dashboards.resolve_placement(resized, id, "l1")
+      assert %{"x" => 24, "y" => 8} = Dashboards.resolve_placement(resized, other, "l1")
     end
   end
 
@@ -516,20 +519,21 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       %{dashboard: dashboard, id: id}
     end
 
-    test "places a widget at any free cell — gaps included — and persists", %{
+    test "places a widget at its column; it floats up into the hole above", %{
       dashboard: d,
       id: id
     } do
-      # Nothing occupies rows 1-4; drop the widget at (5, 4) leaving a hole.
+      # Dropped at (5, 4) over empty rows: it keeps column 5 and rises to row 0
+      # — the board keeps no holes.
       assert {:ok, placed} = Dashboards.place_widget_grid(d, id, "l1", 5, 4)
-      assert %{"x" => 5, "y" => 4} = Layout.placement(hd(placed.layout), "l1")
+      assert %{"x" => 5, "y" => 0} = Layout.placement(hd(placed.layout), "l1")
 
       # Persisted, not just in the returned struct (force_change regression guard).
-      assert %{"x" => 5, "y" => 4} =
+      assert %{"x" => 5, "y" => 0} =
                Layout.placement(hd(Dashboards.get(d.uuid).layout), "l1")
 
       # The render path reflects it.
-      assert [{_i, %{"x" => 5, "y" => 4}}] = Dashboards.resolve_items(placed, "l1")
+      assert [{_i, %{"x" => 5, "y" => 0}}] = Dashboards.resolve_items(placed, "l1")
     end
 
     test "clamps into the layout's columns and rows", %{dashboard: d, id: id} do
@@ -538,15 +542,16 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       assert %{"x" => 48, "y" => 0} = Layout.placement(hd(placed.layout), "l1")
     end
 
-    test "refuses a spot occupied by another widget", %{dashboard: d, id: id} do
+    test "dropping onto another widget pushes it down", %{dashboard: d, id: id} do
       {:ok, d} = Dashboards.add_widget(d, "core.clock")
       other = List.last(d.layout)["id"]
       {:ok, d} = Dashboards.place_widget_grid(d, other, "l1", 24, 0)
 
-      # Dropping the note (16 wide) at x=16 would overlap the clock at 24..36.
-      assert {:error, :occupied} = Dashboards.place_widget_grid(d, id, "l1", 16, 0)
-      # The clear spot right below works.
-      assert {:ok, _} = Dashboards.place_widget_grid(d, id, "l1", 16, 8)
+      # The note (16 wide) dropped at x=16 covers the clock at 24..36: the
+      # note takes the spot and the clock moves under it.
+      assert {:ok, placed} = Dashboards.place_widget_grid(d, id, "l1", 16, 0)
+      assert %{"x" => 16, "y" => 0} = Dashboards.resolve_placement(placed, id, "l1")
+      assert %{"x" => 24, "y" => 8} = Dashboards.resolve_placement(placed, other, "l1")
     end
 
     test "coerces a legacy string span instead of raising", %{dashboard: d, id: id} do
@@ -559,7 +564,7 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
       assert {:ok, placed} = Dashboards.place_widget_grid(d, id, "l1", 10, 6)
 
-      assert %{"x" => 10, "y" => 6, "w" => 8, "h" => 4} =
+      assert %{"x" => 10, "y" => 0, "w" => 8, "h" => 4} =
                Layout.placement(hd(placed.layout), "l1")
     end
 
@@ -569,8 +574,9 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
       clock = List.last(added.layout)
       assert clock["widget_key"] == "core.clock"
-      # core.clock default 12x8, placed exactly where dropped.
-      assert %{"x" => 20, "y" => 16, "w" => 12, "h" => 8} = Layout.placement(clock, "l1")
+      # core.clock default 12x8, in the column it was dropped on, risen to the
+      # top (nothing above it there).
+      assert %{"x" => 20, "y" => 0, "w" => 12, "h" => 8} = Layout.placement(clock, "l1")
 
       assert_activity_logged("dashboard.widget_added",
         resource_uuid: d.uuid,
@@ -578,13 +584,17 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       )
     end
 
-    test "add_widget_at clamps into the layout and refuses an occupied cell", %{
+    test "add_widget_at onto a widget pushes it down; a far-out x clamps", %{
       dashboard: d,
       id: id
     } do
-      # The note sits at (0,0) 16x8 — dropping onto it is refused.
+      # The note sits at (0,0) 16x8 — a clock dropped onto it takes the spot
+      # and the note moves under it.
       {:ok, d} = Dashboards.place_widget_grid(d, id, "l1", 0, 0)
-      assert {:error, :occupied} = Dashboards.add_widget_at(d, "core.clock", "l1", 4, 0)
+      assert {:ok, d} = Dashboards.add_widget_at(d, "core.clock", "l1", 4, 0)
+      clock = List.last(d.layout)["id"]
+      assert %{"x" => 4, "y" => 0} = Dashboards.resolve_placement(d, clock, "l1")
+      assert %{"x" => 0, "y" => 8} = Dashboards.resolve_placement(d, id, "l1")
 
       # A far-out x clamps to the right edge (64 - 12) instead of failing.
       assert {:ok, added} = Dashboards.add_widget_at(d, "core.clock", "l1", 999, 0)

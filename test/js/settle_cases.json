@@ -1,0 +1,116 @@
+[
+  {
+    "name": "holes close: everything floats up",
+    "cols": 12, "pinned": null,
+    "items": [
+      {"id": "a", "x": 0, "y": 3, "w": 6, "h": 4},
+      {"id": "b", "x": 6, "y": 10, "w": 6, "h": 2},
+      {"id": "c", "x": 0, "y": 20, "w": 12, "h": 3}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 0, "w": 6, "h": 4},
+      {"id": "b", "x": 6, "y": 0, "w": 6, "h": 2},
+      {"id": "c", "x": 0, "y": 4, "w": 12, "h": 3}
+    ]
+  },
+  {
+    "name": "drag up onto a neighbour: they swap",
+    "cols": 12, "pinned": "b",
+    "items": [
+      {"id": "a", "x": 0, "y": 0, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 0, "w": 6, "h": 5}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 5, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 0, "w": 6, "h": 5}
+    ]
+  },
+  {
+    "name": "drag down past a neighbour: the neighbour goes above",
+    "cols": 12, "pinned": "a",
+    "items": [
+      {"id": "a", "x": 0, "y": 5, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 5, "w": 6, "h": 5}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 5, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 0, "w": 6, "h": 5}
+    ]
+  },
+  {
+    "name": "a small move down does not swap",
+    "cols": 12, "pinned": "a",
+    "items": [
+      {"id": "a", "x": 0, "y": 3, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 5, "w": 6, "h": 5}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 0, "w": 6, "h": 5},
+      {"id": "b", "x": 0, "y": 5, "w": 6, "h": 5}
+    ]
+  },
+  {
+    "name": "dropping onto a wide widget pushes it and what is under it down",
+    "cols": 12, "pinned": "n",
+    "items": [
+      {"id": "w", "x": 0, "y": 0, "w": 12, "h": 4},
+      {"id": "u", "x": 0, "y": 4, "w": 6, "h": 3},
+      {"id": "n", "x": 3, "y": 0, "w": 4, "h": 2}
+    ],
+    "expect": [
+      {"id": "w", "x": 0, "y": 2, "w": 12, "h": 4},
+      {"id": "u", "x": 0, "y": 6, "w": 6, "h": 3},
+      {"id": "n", "x": 3, "y": 0, "w": 4, "h": 2}
+    ]
+  },
+  {
+    "name": "side by side widgets do not disturb each other",
+    "cols": 12, "pinned": "a",
+    "items": [
+      {"id": "a", "x": 0, "y": 0, "w": 6, "h": 8},
+      {"id": "b", "x": 6, "y": 0, "w": 6, "h": 3},
+      {"id": "c", "x": 6, "y": 3, "w": 6, "h": 3}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 0, "w": 6, "h": 8},
+      {"id": "b", "x": 6, "y": 0, "w": 6, "h": 3},
+      {"id": "c", "x": 6, "y": 3, "w": 6, "h": 3}
+    ]
+  },
+  {
+    "name": "a resize that grows pushes the widget below",
+    "cols": 12, "pinned": "a",
+    "items": [
+      {"id": "a", "x": 0, "y": 0, "w": 8, "h": 7},
+      {"id": "b", "x": 4, "y": 4, "w": 8, "h": 3}
+    ],
+    "expect": [
+      {"id": "a", "x": 0, "y": 0, "w": 8, "h": 7},
+      {"id": "b", "x": 4, "y": 7, "w": 8, "h": 3}
+    ]
+  },
+  {
+    "name": "spans and positions are clamped into the columns",
+    "cols": 10, "pinned": null,
+    "items": [
+      {"id": "a", "x": 8, "y": 0, "w": 6, "h": 2},
+      {"id": "b", "x": -3, "y": -2, "w": 40, "h": 0}
+    ],
+    "expect": [
+      {"id": "a", "x": 4, "y": 1, "w": 6, "h": 2},
+      {"id": "b", "x": 0, "y": 0, "w": 10, "h": 1}
+    ]
+  },
+  {
+    "name": "ties in reading order break by id",
+    "cols": 8, "pinned": null,
+    "items": [
+      {"id": "z", "x": 0, "y": 2, "w": 8, "h": 2},
+      {"id": "m", "x": 0, "y": 2, "w": 8, "h": 2}
+    ],
+    "expect": [
+      {"id": "z", "x": 0, "y": 2, "w": 8, "h": 2},
+      {"id": "m", "x": 0, "y": 0, "w": 8, "h": 2}
+    ]
+  }
+]
