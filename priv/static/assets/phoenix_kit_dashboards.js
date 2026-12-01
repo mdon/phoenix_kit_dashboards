@@ -110,24 +110,42 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
   }
 
   function settle(items, cols, pinned) {
-    var norm = items.map(function (it) {
+    // Tracked by POSITION in `items` (`i`), so duplicate ids keep their own
+    // cells — as the server does.
+    var norm = items.map(function (it, i) {
       var w = Math.min(Math.max(toInt(it.w, 1), 1), cols);
       var h = Math.min(Math.max(toInt(it.h, 1), 1), MAX_ROWS);
       var x = Math.min(Math.max(toInt(it.x, 0), 0), cols - w);
       var y = Math.min(Math.max(toInt(it.y, 0), 0), MAX_ROWS - h);
-      return { id: it.id, x: x, y: y, w: w, h: h };
+      return { i: i, id: it.id, x: x, y: y, w: w, h: h };
     });
 
+    // Reading order; ties (only between overlapping input cells) by id, then
+    // position. JS compares UTF-16 code units where the server compares
+    // binaries; they agree for the ASCII (UUID) ids layouts carry.
     function byReading(a, b) {
       if (a.y !== b.y) return a.y - b.y;
       if (a.x !== b.x) return a.x - b.x;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+      return a.i - b.i;
     }
 
+    // The highest free row in the widget's own columns: 0 or the bottom edge
+    // of a placed widget sharing them (the deepest such edge is always free).
     function rise(it, placed) {
-      var y = 0;
-      while (rectsOverlap(it.x, y, it.w, it.h, placed)) y++;
-      return { id: it.id, x: it.x, y: y, w: it.w, h: it.h };
+      var cands = [0];
+      placed.forEach(function (q) {
+        if (q.x < it.x + it.w && it.x < q.x + q.w) cands.push(q.y + q.h);
+      });
+      cands.sort(function (a, b) {
+        return a - b;
+      });
+      for (var k = 0; k < cands.length; k++) {
+        if (!rectsOverlap(it.x, cands[k], it.w, it.h, placed)) {
+          return { i: it.i, id: it.id, x: it.x, y: cands[k], w: it.w, h: it.h };
+        }
+      }
+      return it;
     }
 
     var pin = null;
@@ -147,13 +165,11 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       floated.push(rise(it, floated));
     });
 
-    var byId = {};
+    var byIndex = [];
     floated.forEach(function (it) {
-      byId[it.id] = it;
+      byIndex[it.i] = { id: it.id, x: it.x, y: it.y, w: it.w, h: it.h };
     });
-    return norm.map(function (it) {
-      return byId[it.id];
-    });
+    return byIndex;
   }
 
   if (typeof module !== "undefined" && module.exports) {

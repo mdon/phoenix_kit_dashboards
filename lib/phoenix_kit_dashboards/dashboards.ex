@@ -342,8 +342,8 @@ defmodule PhoenixKitDashboards.Dashboards do
             "pos" => length(dashboard.layout)
           })
 
-        %{dashboard | layout: dashboard.layout ++ [instance]}
-        |> settle_and_save(layout_id, instance["id"])
+        dashboard
+        |> settle_and_save(layout_id, instance["id"], %{}, [instance])
         |> log_on_ok("dashboard.widget_added", opts, %{"widget_key" => widget.key})
     end
   end
@@ -446,10 +446,17 @@ defmodule PhoenixKitDashboards.Dashboards do
         {Map.get(order, item["id"], map_size(order) + idx), idx}
       end)
 
+    # Packed in the chosen order, then settled — so what is stored is what
+    # renders (codex, 2026-12-01: a compact fallback could leave a widget
+    # that the next render floated up).
     packed =
       ranked
       |> Enum.map(fn {item, _idx} -> Layout.placement(item, layout_id) end)
       |> Grid.compact(cols, rows)
+      |> Enum.with_index()
+      |> Enum.map(fn {p, i} -> {Integer.to_string(i), p} end)
+      |> Grid.settle(cols)
+      |> Enum.map(fn {_i, p} -> p end)
 
     placements =
       ranked
@@ -501,35 +508,43 @@ defmodule PhoenixKitDashboards.Dashboards do
     x = clamp(x, 0, max(cols - w, 0))
     y = clamp(y, 0, max(Grid.max_rows() - h, 0))
 
-    layout =
-      Enum.map(dashboard.layout, fn
-        %{"id" => ^instance_id} = inst ->
-          # Persist the coerced h too — healing a legacy/tampered string
-          # span, not just reading past it on every render.
-          Layout.put_placement(inst, layout_id, %{"x" => x, "y" => y, "w" => w, "h" => h})
-
-        inst ->
-          inst
-      end)
-
-    settle_and_save(%{dashboard | layout: layout}, layout_id, instance_id)
+    # The coerced h is written too — healing a legacy/tampered string span,
+    # not just reading past it on every render.
+    settle_and_save(dashboard, layout_id, instance_id, %{
+      "x" => x,
+      "y" => y,
+      "w" => w,
+      "h" => h
+    })
   end
 
   # Settle a layout's grid around `pinned` (`Grid.settle/3`) and persist every
-  # widget's resulting cell. The dashboard must already be materialized for
-  # `layout_id` (every widget holding explicit cells there).
-  defp settle_and_save(dashboard, layout_id, pinned) do
+  # widget's resulting cell. It starts from the board AS RENDERED
+  # (`resolve_items/2`, which is already settled) — the cells the drag, resize
+  # and catalog previews read from the page — with the pinned widget's new
+  # `pin` cell/span laid over its own; starting from the stored cells instead
+  # could save a different order than the preview showed (codex, 2026-12-01).
+  # `added` are new instances (already carrying their placement), appended.
+  defp settle_and_save(dashboard, layout_id, pinned, pin, added \\ []) do
     cols = grid_cols(dashboard, layout_id)
 
+    rendered =
+      dashboard |> resolve_items(layout_id) |> Map.new(fn {item, p} -> {item["id"], p} end)
+
+    layout = dashboard.layout ++ added
+
     settled =
-      dashboard.layout
-      |> Enum.map(&{&1["id"], Layout.placement(&1, layout_id)})
+      layout
+      |> Enum.map(fn inst ->
+        base = Map.get(rendered, inst["id"]) || Layout.placement(inst, layout_id)
+        {inst["id"], if(inst["id"] == pinned, do: Map.merge(base, pin), else: base)}
+      end)
       |> Grid.settle(cols, pinned)
-      |> Map.new()
 
     layout =
-      Enum.map(dashboard.layout, fn inst ->
-        p = Map.fetch!(settled, inst["id"])
+      layout
+      |> Enum.zip(settled)
+      |> Enum.map(fn {inst, {_id, p}} ->
         Layout.put_placement(inst, layout_id, Map.take(p, ~w(x y w h)))
       end)
 
@@ -556,26 +571,32 @@ defmodule PhoenixKitDashboards.Dashboards do
     dashboard = materialize_grid(dashboard, layout_id)
     cols = grid_cols(dashboard, layout_id)
 
-    layout =
-      Enum.map(dashboard.layout, fn
-        %{"id" => ^instance_id} = inst -> resize_instance(inst, layout_id, w, h, cols)
-        inst -> inst
-      end)
+    case Enum.find(dashboard.layout, &(&1["id"] == instance_id)) do
+      nil ->
+        {:ok, dashboard}
 
-    settle_and_save(%{dashboard | layout: layout}, layout_id, instance_id)
+      inst ->
+        x = (resolve_placement(dashboard, instance_id, layout_id) || %{})["x"] |> int(0)
+
+        settle_and_save(
+          dashboard,
+          layout_id,
+          instance_id,
+          resized_span(inst, layout_id, w, h, x, cols)
+        )
+    end
   end
 
-  defp resize_instance(inst, layout_id, w, h, cols) do
+  # The type's minimum gives way to the room left at the widget's column (a
+  # widget parked against the right edge), never the other way round.
+  defp resized_span(inst, layout_id, w, h, x, cols) do
     {min, max} = Sizing.bounds(inst, layout_id)
-    x = inst |> Layout.placement(layout_id) |> Map.get("x") |> int(0)
     room = max(cols - x, 1)
 
-    # The type's minimum gives way to the room left at the widget's column
-    # (a widget parked against the right edge), never the other way round.
-    Layout.put_placement(inst, layout_id, %{
+    %{
       "w" => w |> int(min.w) |> clamp(min(min.w, room), min(max.w, room)),
       "h" => h |> int(min.h) |> clamp(min.h, min(max.h, Grid.max_rows()))
-    })
+    }
   end
 
   @doc """
@@ -1182,7 +1203,7 @@ defmodule PhoenixKitDashboards.Dashboards do
     Enum.map(layout, fn i -> if i["id"] == instance_id, do: replacement, else: i end)
   end
 
-  defp grow_on_layout(dashboard, item, layout_id, min, layout) do
+  defp grow_on_layout(dashboard, item, layout_id, min, _layout) do
     cols = grid_cols(dashboard, layout_id)
     p = Layout.placement(item, layout_id)
     orig_w = max(int(p["w"], 1), 1)
@@ -1195,13 +1216,10 @@ defmodule PhoenixKitDashboards.Dashboards do
         item
 
       is_integer(p["x"]) and is_integer(p["y"]) ->
-        others =
-          layout
-          |> Enum.reject(&(&1["id"] == item["id"]))
-          |> Enum.map(&Layout.placement(&1, layout_id))
-
-        if p["x"] + w <= cols and p["y"] + h <= Grid.max_rows() and
-             not Grid.collides?(p["x"], p["y"], w, h, others) do
+        # It grows wherever its columns allow; a neighbour it now covers is
+        # pushed down when the layout settles (every render and the next
+        # write) — never a veto (codex, 2026-12-01).
+        if p["x"] + w <= cols and p["y"] + h <= Grid.max_rows() do
           Layout.put_placement(item, layout_id, %{"w" => w, "h" => h})
         else
           item

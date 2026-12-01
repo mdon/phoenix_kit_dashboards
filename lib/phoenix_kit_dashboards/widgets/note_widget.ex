@@ -32,6 +32,9 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
 
   import PhoenixKitWeb.Components.Core.Markdown, only: [markdown: 1]
 
+  # The narrow column the text budget assumes (see fit_font/2).
+  @col_px 14
+
   @impl true
   def update(assigns, socket) do
     settings = assigns[:settings] || %{}
@@ -48,7 +51,7 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
      |> assign(:id, assigns.id)
      |> assign(:title, title)
      |> assign(:body, body)
-     |> assign(:font_cqmin, fit_font(body, assigns[:size]))}
+     |> assign(:font_cqh, fit_font(body, assigns[:size]))}
   end
 
   defp string_or(v, _default) when is_binary(v), do: v
@@ -59,12 +62,15 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
   defp title_string(v) when is_boolean(v), do: to_string(v)
   defp title_string(_v), do: "Note"
 
-  # CONTENT-AWARE type: the font size that lets the whole note fit its box,
-  # in container-query units so it tracks the rendered size at any fit scale.
+  # CONTENT-AWARE type: the font size that lets the whole note fit its box.
   # Glyph-box model: prose at font f consumes ≈ 1.15f² per character once
   # line-height, heading scale and paragraph margins are folded in (tuned
-  # against rendered markdown); the box is design px (cells × 25) minus the
-  # title row, with a 0.55 usable factor for paddings and ragged line ends.
+  # against rendered markdown), with a 0.55 usable factor for paddings and
+  # ragged line ends. The box's HEIGHT is exact (rows are a real 25px), so the
+  # size is given in `cqh`; its WIDTH depends on the pane (columns divide it),
+  # so the budget assumes a narrow column (@col_px, a ~900px pane at 64
+  # columns): on a wider screen the note is smaller than it could be, never
+  # clipped (zai, 2026-12-01 — it used to assume 25px columns).
   defp fit_font(body, size) do
     {w, h} =
       case size do
@@ -75,7 +81,7 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
     chars = body |> String.replace(~r/[#*_`~\[\]()>-]/, "") |> String.length() |> max(60)
     lines = body |> String.split("\n", trim: true) |> length() |> max(1)
     body_h = h * 25 - 40
-    usable = w * 25 * body_h * 0.55
+    usable = w * @col_px * body_h * 0.55
     # Two bounds: total glyph area, and the LINE count (a list of short lines
     # is line-bound long before it is area-bound). The floor keeps the type
     # legible — a note that can't fit even at the floor clips (grow the box
@@ -84,8 +90,8 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
     f_lines = body_h / (lines * 1.6)
     f = min(f_area, f_lines) |> min(20.0) |> max(6.0)
 
-    # 100cqmin = the box's smaller dimension (≈ min(w, h) × 25 design px).
-    Float.round(f / (min(w, h) * 25) * 100, 2)
+    # 100cqh = the box's height, exactly h × 25px.
+    Float.round(f / (h * 25) * 100, 2)
   end
 
   @impl true
@@ -113,7 +119,7 @@ defmodule PhoenixKitDashboards.Widgets.NoteWidget do
         <div
           :if={@body != ""}
           class="pk-note-fit min-h-0 flex-1 overflow-hidden"
-          style={"font-size: #{@font_cqmin}cqmin"}
+          style={"font-size: #{@font_cqh}cqh"}
         >
           <.markdown content={@body} compact class="text-base-content/80" />
         </div>
