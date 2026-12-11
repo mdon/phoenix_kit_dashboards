@@ -58,7 +58,8 @@ defmodule PhoenixKitDashboards.Widget do
       %{key: "window", type: :select, label: "Window",
         options: ["7d", "30d", "90d"], default: "30d"}
 
-  Supported `:type` values: `:string`, `:text`, `:number`, `:boolean`, `:select`.
+  Supported `:type` values: `:string`, `:text`, `:number`, `:boolean`, `:select`,
+  `:datetime` (a wall time `"YYYY-MM-DDTHH:MM"`, a date-and-time input).
   Select `options` may be plain strings or `{label, value}` tuples (the label is
   translated at render when a translation exists).
 
@@ -112,7 +113,7 @@ defmodule PhoenixKitDashboards.Widget do
 
   @type settings_field :: %{
           required(:key) => String.t(),
-          required(:type) => :string | :text | :number | :boolean | :select,
+          required(:type) => :string | :text | :number | :boolean | :select | :datetime,
           optional(:label) => String.t(),
           optional(:options) => [String.t() | {String.t(), String.t()}],
           optional(:default) => term(),
@@ -261,7 +262,7 @@ defmodule PhoenixKitDashboards.Widget do
     end
   end
 
-  @valid_field_types [:string, :text, :number, :boolean, :select]
+  @valid_field_types [:string, :text, :number, :boolean, :select, :datetime]
 
   # Validate provider-supplied settings_schema: each field must be a map with a
   # `:key` and a supported `:type`. Malformed fields are dropped, and every kept

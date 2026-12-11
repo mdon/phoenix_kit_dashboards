@@ -11,8 +11,10 @@ defmodule PhoenixKitDashboards.Widgets do
   use Gettext, backend: PhoenixKitDashboards.Gettext
 
   alias PhoenixKitDashboards.Widgets.ClockWidget
+  alias PhoenixKitDashboards.Widgets.CountdownWidget
   alias PhoenixKitDashboards.Widgets.ModuleStatsWidget
   alias PhoenixKitDashboards.Widgets.NoteWidget
+  alias PhoenixKitDashboards.Widgets.WorldClockWidget
 
   # Catalog strings are DATA (the provider contract passes plain maps), so they
   # are translated dynamically at render (`Web.Helpers.translate_catalog/1`).
@@ -37,6 +39,29 @@ defmodule PhoenixKitDashboards.Widgets do
       gettext_noop("Timezone"),
       gettext_noop("Show timezone"),
       gettext_noop("Time format"),
+      gettext_noop("Seconds"),
+      gettext_noop("When there is room"),
+      gettext_noop("Always"),
+      gettext_noop("Never"),
+      gettext_noop("Show the date"),
+      gettext_noop("Numbers on the dial"),
+      gettext_noop("World clock"),
+      gettext_noop(
+        "Several places at once: the time there, the day, and how far ahead or behind they are."
+      ),
+      gettext_noop("Place 1"),
+      gettext_noop("Place 2"),
+      gettext_noop("Place 3"),
+      gettext_noop("Place 4"),
+      gettext_noop("Place 5"),
+      gettext_noop("Place 6"),
+      gettext_noop("Countdown"),
+      gettext_noop("The time left until a moment, then the time since or a message."),
+      gettext_noop("Date and time"),
+      gettext_noop("When it is reached"),
+      gettext_noop("Count the time since"),
+      gettext_noop("Show a message"),
+      gettext_noop("Message"),
       gettext_noop("Module stats"),
       gettext_noop("Show the config/stats map any PhoenixKit module exposes via get_config/0."),
       gettext_noop("Detailed (table)"),
@@ -98,7 +123,92 @@ defmodule PhoenixKitDashboards.Widgets do
             label: "Time format",
             options: [{"Automatic", "auto"}, {"24-hour", "24h"}, {"12-hour", "12h"}],
             default: "auto"
-          }
+          },
+          %{
+            key: "seconds",
+            type: :select,
+            label: "Seconds",
+            options: [{"When there is room", "auto"}, {"Always", "always"}, {"Never", "never"}],
+            default: "auto"
+          },
+          %{key: "show_date", type: :boolean, label: "Show the date", default: true},
+          %{key: "numbers", type: :boolean, label: "Numbers on the dial", default: false}
+        ]
+      },
+      %{
+        key: "core.world_clock",
+        name: "World clock",
+        description:
+          "Several places at once: the time there, the day, and how far ahead or behind they are.",
+        icon: "hero-globe-alt",
+        component: WorldClockWidget,
+        default_size: %{w: 14, h: 8},
+        min_size: %{w: 10, h: 4},
+        views: [
+          %{key: "normal", name: "Normal", min_size: %{w: 10, h: 4}},
+          %{key: "digital", name: "Digital", min_size: %{w: 10, h: 4}},
+          %{key: "analog", name: "Analog", min_size: %{w: 16, h: 6}}
+        ],
+        category: "Built-in",
+        settings_schema:
+          [%{key: "label", type: :string, label: "Title", default: ""}] ++
+            Enum.zip_with(
+              [
+                WorldClockWidget.city_keys(),
+                ["local", "Europe/London", "America/New_York", "Asia/Tokyo", "", ""],
+                1..6
+              ],
+              fn [key, default, n] ->
+                %{
+                  key: key,
+                  type: :select,
+                  label: "Place #{n}",
+                  options: WorldClockWidget.city_options(),
+                  default: default
+                }
+              end
+            ) ++
+            [
+              %{
+                key: "format",
+                type: :select,
+                label: "Time format",
+                options: [{"Automatic", "auto"}, {"24-hour", "24h"}, {"12-hour", "12h"}],
+                default: "auto"
+              }
+            ]
+      },
+      %{
+        key: "core.countdown",
+        name: "Countdown",
+        description: "The time left until a moment, then the time since or a message.",
+        icon: "hero-clock",
+        component: CountdownWidget,
+        default_size: %{w: 12, h: 6},
+        min_size: %{w: 8, h: 4},
+        views: [
+          %{key: "normal", name: "Normal", min_size: %{w: 8, h: 4}},
+          %{key: "digital", name: "Digital", min_size: %{w: 12, h: 4}}
+        ],
+        category: "Built-in",
+        settings_schema: [
+          %{key: "label", type: :string, label: "Label", default: ""},
+          %{key: "target", type: :datetime, label: "Date and time", default: ""},
+          %{
+            key: "timezone",
+            type: :select,
+            label: "Timezone",
+            options: ClockWidget.timezone_options(),
+            default: "local"
+          },
+          %{
+            key: "after",
+            type: :select,
+            label: "When it is reached",
+            options: [{"Count the time since", "count_up"}, {"Show a message", "message"}],
+            default: "count_up"
+          },
+          %{key: "message", type: :string, label: "Message", default: ""}
         ]
       },
       %{

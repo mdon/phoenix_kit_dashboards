@@ -594,6 +594,30 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
   end
 
   describe "settings modal" do
+    test "a :datetime field is a date-and-time input holding the wall time", %{conn: conn} do
+      {conn, user} = sign_in(conn)
+      dashboard = fixture_dashboard(user.uuid)
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.countdown")
+      [%{"id" => id}] = dashboard.layout
+
+      # Seconds (not from the input itself) are shown as minutes: the input
+      # steps in minutes and would block the form.
+      {:ok, _} =
+        Dashboards.update_widget_settings(dashboard, id, %{"target" => "2026-12-24T18:00:30"})
+
+      {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
+
+      html =
+        view
+        |> element("button[phx-click='open_settings'][phx-value-id='#{id}']")
+        |> render_click()
+
+      assert html =~
+               ~r/type="datetime-local"[^>]*name="settings\[target\]"|name="settings\[target\]"[^>]*type="datetime-local"/
+
+      assert html =~ ~s(value="2026-12-24T18:00")
+    end
+
     test "a stored value the select does not list is kept, not replaced by the first option",
          %{conn: conn} do
       {conn, user} = sign_in(conn)

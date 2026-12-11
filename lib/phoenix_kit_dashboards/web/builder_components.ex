@@ -1295,10 +1295,23 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
     """
   end
 
+  def settings_field(%{field: %{type: :datetime}, value: value} = assigns)
+      when is_binary(value) and byte_size(value) > 16 do
+    # A datetime-local input steps in minutes: a stored value with seconds
+    # would fail its validation and block the whole settings form.
+    settings_field(%{assigns | value: binary_part(value, 0, 16)})
+  end
+
   def settings_field(assigns) do
     ~H"""
     <.input
-      type={if @field.type == :number, do: "number", else: "text"}
+      type={
+        case @field.type do
+          :number -> "number"
+          :datetime -> "datetime-local"
+          _ -> "text"
+        end
+      }
       name={"settings[#{@field.key}]"}
       label={translate_catalog(@field[:label]) || @field.key}
       value={@value}

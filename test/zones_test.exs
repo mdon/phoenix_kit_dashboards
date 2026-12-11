@@ -58,4 +58,13 @@ defmodule PhoenixKitDashboards.ZonesTest do
       end
     end
   end
+
+  test "display names: a city, any other zone's last part, UTC, an offset, none for local" do
+    assert Zones.display_name({:iana, "Europe/Tallinn"}) == "Tallinn"
+    assert Zones.display_name({:iana, "America/Port_of_Spain"}) == "Port of Spain"
+    assert Zones.display_name({:iana, "UTC"}) == "UTC"
+    assert Zones.display_name({:offset, 120}) == "UTC+2"
+    assert Zones.display_name({:offset, -570}) == "UTC-9:30"
+    assert Zones.display_name(:local) == nil
+  end
 end

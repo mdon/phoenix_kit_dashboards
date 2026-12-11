@@ -341,6 +341,161 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     return { tz: z };
   }
 
+  // ── Times relative to the viewer, and to an instant ─────────────────────
+
+  // The wall clock in `zone` at epoch `ms`: {y, mo, d, h, mi, s} (24-hour).
+  function ltWall(ms, zone) {
+    var fixed = zone && typeof zone.offset === "number";
+    var at = new Date(fixed ? ms + zone.offset * 60000 : ms);
+    var tz = fixed ? "UTC" : zone && zone.tz;
+    var f = ltFormatter("en-US", {
+      year: "numeric", month: "numeric", day: "numeric",
+      hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
+      timeZone: tz || undefined
+    });
+    var w = { y: 1970, mo: 1, d: 1, h: 0, mi: 0, s: 0 };
+    f.fmt.formatToParts(at).forEach(function (p) {
+      var v = parseInt(p.value, 10);
+      if (p.type === "year") w.y = v;
+      else if (p.type === "month") w.mo = v;
+      else if (p.type === "day") w.d = v;
+      else if (p.type === "hour") w.h = v % 24;
+      else if (p.type === "minute") w.mi = v;
+      else if (p.type === "second") w.s = v;
+    });
+    return w;
+  }
+
+  // The zone's offset from UTC at `ms`, in minutes (DST-aware).
+  function ltZoneOffset(ms, zone) {
+    if (zone && typeof zone.offset === "number") return zone.offset;
+    var w = ltWall(ms, zone);
+    var asUtc = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s);
+    return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
+  }
+
+  // A wall time "2026-12-24T18:00[:ss]" in `zone`, as an epoch instant — how
+  // a countdown's target, stored as the clock on the wall where it happens,
+  // becomes a moment. Null for anything else.
+  function ltWallToMs(wall, zone) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(wall || ""));
+    if (!m) return null;
+    var asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+    if (zone && typeof zone.offset === "number") return asUtc - zone.offset * 60000;
+    if (!zone || !zone.tz) {
+      return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+    }
+    // The offsets a day either side are the two this wall time can have.
+    // Ambiguous (autumn, it happens twice): the earlier, as the server and
+    // JavaScript's Date choose. Missing (spring): the offset from before the
+    // change, which moves it forward by the change, as Date does.
+    var before = ltZoneOffset(asUtc - 86400000, zone);
+    var after = ltZoneOffset(asUtc + 86400000, zone);
+    var fits = [before, after]
+      .map(function (off) { return asUtc - off * 60000; })
+      .filter(function (t) {
+        var w = ltWall(t, zone);
+        return Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s) === asUtc;
+      });
+    if (fits.length) return Math.min.apply(null, fits);
+    return asUtc - before * 60000;
+  }
+
+  // Whole days between the zone's date and the viewer's own date at `ms`:
+  // 1 when it is already tomorrow there.
+  function ltDayDiff(ms, zone) {
+    var w = ltWall(ms, zone);
+    var here = new Date(ms);
+    var there = Date.UTC(w.y, w.mo - 1, w.d);
+    var mine = Date.UTC(here.getFullYear(), here.getMonth(), here.getDate());
+    return Math.round((there - mine) / 86400000);
+  }
+
+  // "tomorrow" / "yesterday" in the viewer's language; "" for today.
+  function ltDayLabel(diff, locale) {
+    if (!diff) return "";
+    try {
+      return new Intl.RelativeTimeFormat(locale || undefined, { numeric: "auto" }).format(diff, "day");
+    } catch (_e) {
+      return (diff > 0 ? "+" : "") + diff + "d";
+    }
+  }
+
+  // The zone's lead over the viewer, "+7h" / "−5.5h"; "" when none.
+  function ltDiffLabel(minutes, locale) {
+    if (!minutes) return "";
+    var hours = Math.round((minutes / 60) * 100) / 100;
+    try {
+      return new Intl.NumberFormat(locale || undefined, {
+        style: "unit", unit: "hour", unitDisplay: "narrow", signDisplay: "exceptZero",
+        maximumFractionDigits: 2
+      }).format(hours);
+    } catch (_e) {
+      return (hours > 0 ? "+" : "") + hours + "h";
+    }
+  }
+
+  // The time from `ms` to `toMs` (or since it, once past): {past, days,
+  // daysLong "12 days", daysShort "12d", hm "04:03", sec ":12"}.
+  function ltCountdown(ms, toMs, locale) {
+    var diff = Math.floor(toMs / 1000) - Math.floor(ms / 1000);
+    var past = diff < 0;
+    var t = Math.abs(diff);
+    var days = Math.floor(t / 86400);
+    var h = Math.floor((t % 86400) / 3600);
+    var mi = Math.floor((t % 3600) / 60);
+    var s = t % 60;
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var unit = function (display) {
+      try {
+        return new Intl.NumberFormat(locale || undefined, { style: "unit", unit: "day", unitDisplay: display }).format(days);
+      } catch (_e) {
+        return days + (display === "long" ? " days" : "d");
+      }
+    };
+    return {
+      past: past,
+      days: days,
+      daysLong: days ? unit("long") : "",
+      daysShort: days ? unit("narrow") : "",
+      hm: pad(h) + ":" + pad(mi),
+      sec: ":" + pad(s)
+    };
+  }
+
+  // "5 minutes ago" / "in 2 hours" / "now", in the viewer's language.
+  function ltRelative(ms, atMs, locale) {
+    var d = Math.round((atMs - ms) / 1000);
+    var a = Math.abs(d);
+    var steps = [[60, "second", 1], [3600, "minute", 60], [86400, "hour", 3600],
+      [2592000, "day", 86400], [31536000, "month", 2592000], [Infinity, "year", 31536000]];
+    var unit = "second";
+    var div = 1;
+    for (var i = 0; i < steps.length; i++) {
+      if (a < steps[i][0]) { unit = steps[i][1]; div = steps[i][2]; break; }
+    }
+    // Rounded by size, so 90 minutes is "2 hours" both ahead and ago.
+    var v = unit === "second" && a < 45 ? 0 : (d < 0 ? -1 : 1) * Math.round(a / div);
+    try {
+      return new Intl.RelativeTimeFormat(locale || undefined, { numeric: "auto" }).format(v, unit);
+    } catch (_e) {
+      return v + " " + unit;
+    }
+  }
+
+  // A fixed instant's date and time, "Fri, 24 December, 18:00".
+  function ltDateTime(ms, zone, locale, hourCycle) {
+    var fixed = zone && typeof zone.offset === "number";
+    var at = new Date(fixed ? ms + zone.offset * 60000 : ms);
+    var tz = fixed ? "UTC" : zone && zone.tz;
+    var o = { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" };
+    if (tz) o.timeZone = tz;
+    if (hourCycle === "24h") o.hourCycle = "h23";
+    if (hourCycle === "12h") o.hourCycle = "h12";
+    var f = ltFormatter(locale, o);
+    return f.fmt ? f.fmt.format(at) : at.toISOString();
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       rectsOverlap: rectsOverlap,
@@ -349,7 +504,16 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       ltParts: ltParts,
       faceVars: faceVars,
       ltOffsetLabel: ltOffsetLabel,
-      ltLocale: ltLocale
+      ltLocale: ltLocale,
+      ltWall: ltWall,
+      ltZoneOffset: ltZoneOffset,
+      ltWallToMs: ltWallToMs,
+      ltDayDiff: ltDayDiff,
+      ltDayLabel: ltDayLabel,
+      ltDiffLabel: ltDiffLabel,
+      ltCountdown: ltCountdown,
+      ltRelative: ltRelative,
+      ltDateTime: ltDateTime
     };
   }
 
@@ -1733,28 +1897,80 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         navigator.language
       );
       this.time = this.el.querySelector("time");
+      // A fixed instant (a countdown's target, a "since"): data-at is an ISO
+      // UTC instant, data-at-wall a wall time in the zone.
+      var iso = this.el.getAttribute("data-at");
+      var wall = this.el.getAttribute("data-at-wall");
+      this.at = iso ? Date.parse(iso) : wall ? ltWallToMs(wall, this.zone) : null;
+      if (this.at !== null && isNaN(this.at)) this.at = null;
+    },
+    flag(name, on) {
+      if (on && !this.el.hasAttribute(name)) this.el.setAttribute(name, "");
+      if (!on && this.el.hasAttribute(name)) this.el.removeAttribute(name);
     },
     render(force) {
       if (!this.time) return;
       var now = Date.now();
-      var p;
+      var f = this.format;
+      var instant = this.at !== null ? this.at : now;
+      var text = null;
       try {
-        p = ltParts(now, this.zone, this.locale, this.cycle);
+        if (f === "countdown") {
+          if (this.at === null) return;
+          var c = ltCountdown(now, this.at, this.locale);
+          this.flag("data-past", c.past);
+          this.setCountdown(c);
+        } else if (f === "relative") {
+          if (this.at === null) return;
+          text = ltRelative(now, this.at, this.locale);
+        } else if (f === "day_rel") {
+          text = ltDayLabel(ltDayDiff(now, this.zone), this.locale);
+        } else if (f === "offset_diff") {
+          var mine = -new Date(now).getTimezoneOffset();
+          text = ltDiffLabel(ltZoneOffset(now, this.zone) - mine, this.locale);
+        } else if (f === "datetime") {
+          text = ltDateTime(instant, this.zone, this.locale, this.cycle);
+        } else {
+          var p = ltParts(instant, this.zone, this.locale, this.cycle);
+          if (p.fallback) this.el.setAttribute("data-fallback", "1");
+          if (f === "time") {
+            this.setTime(p);
+            var h = ltWall(instant, this.zone).h;
+            this.flag("data-night", h < 6 || h >= 20);
+          } else {
+            text = f === "date_short" ? p.dateShort : f === "date_long" ? p.dateLong : p.offset;
+          }
+        }
       } catch (_e) {
         return;
       }
-      if (p.fallback) this.el.setAttribute("data-fallback", "1");
-      if (this.format === "time") {
-        this.setTime(p);
-      } else {
-        var text =
-          this.format === "date_short" ? p.dateShort : this.format === "date_long" ? p.dateLong : p.offset;
-        if (this.time.textContent !== text) this.time.textContent = text;
-      }
-      // The machine-readable instant, refreshed once a minute.
-      if (force || new Date(now).getSeconds() === 0) {
+      if (text !== null && this.time.textContent !== text) this.time.textContent = text;
+      // The machine-readable instant: a fixed one as it is, now refreshed
+      // once a minute.
+      if (this.at !== null) {
+        var iso = new Date(this.at).toISOString();
+        if (this.time.getAttribute("datetime") !== iso) this.time.setAttribute("datetime", iso);
+      } else if (force || new Date(now).getSeconds() === 0) {
         this.time.setAttribute("datetime", new Date(now).toISOString());
       }
+    },
+    setCountdown(c) {
+      var t = this.time;
+      var parts = ["pk-lt-days", "pk-lt-dshort", "pk-lt-hm", "pk-lt-sec"];
+      var els = parts.map(function (cls) { return t.querySelector("." + cls); });
+      if (els.some(function (e) { return !e; })) {
+        t.textContent = "";
+        els = parts.map(function (cls) {
+          var e = document.createElement("span");
+          e.className = cls;
+          t.appendChild(e);
+          return e;
+        });
+      }
+      var vals = [c.daysLong ? c.daysLong + " " : "", c.daysShort ? c.daysShort + " " : "", c.hm, c.sec];
+      els.forEach(function (e, i) {
+        if (e.textContent !== vals[i]) e.textContent = vals[i];
+      });
     },
     setTime(p) {
       var t = this.time;

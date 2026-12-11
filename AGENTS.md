@@ -284,7 +284,7 @@ lib/phoenix_kit_dashboards/
   schemas/dashboard.ex                 # the phoenix_kit_dashboards schema (JSONB layout + config)
   widget.ex                            # widget TYPE struct + from_map/2 normalization
   registry.ex                          # provider discovery + :persistent_term catalog
-  widgets.ex, widgets/*.ex             # built-in widgets (note, clock, module stats)
+  widgets.ex, widgets/*.ex             # built-in widgets (note, clock, world clock, countdown, module stats)
   layout.ex, grid.ex, lattice.ex, sizing.ex, layouts.ex  # geometry + placement engine
   slot.ex, slots.ex                    # the SLOT contract + its catalog (mirrors widget.ex/registry.ex)
   placements.ex                        # dashboard -> slot -> audience, and resolution
@@ -334,7 +334,7 @@ config instead: `config :phoenix_kit_dashboards, widget_providers: [MyApp.Widget
 | `module_key` | no | Gates the widget on that module's enablement + permission. Absent = always offered. |
 | `default_size` / `min_size` | no | Lattice units. Defaults `%{w: 16, h: 8}` / `%{w: 8, h: 4}`. |
 | `max_size` | no | Accepted but **ignored** — every widget may span the full lattice (160). |
-| `settings_schema` | no | `[%{key, type, label, options, default, context}]`; types `:string`, `:text`, `:number`, `:boolean`, `:select`. Select `options` may be `{label, value}` tuples. `context: "<kind>"` marks a field as holding a context subject (see "Slot + placement contracts"). |
+| `settings_schema` | no | `[%{key, type, label, options, default, context}]`; types `:string`, `:text`, `:number`, `:boolean`, `:select`, `:datetime` (a wall time `"YYYY-MM-DDTHH:MM"`, a date-and-time input). Select `options` may be `{label, value}` tuples. `context: "<kind>"` marks a field as holding a context subject (see "Slot + placement contracts"). |
 | `views` | no | `[%{key, name, min_size}]` named render variants; a view may raise the size floor (`min_size_for/2`). |
 | `refresh_interval` | no | Milliseconds, floored to 1000. The host runs one `:refresh_tick` loop and `send_update/2`s each due widget — widgets never subscribe or time themselves (a LiveComponent has no process). |
 | `description`, `icon`, `category` | no | Catalog presentation. |
@@ -366,15 +366,29 @@ made this way and the worked example.
   `:denied`, `:error`, worded by `state_message`). Its body is a **size
   container named `pkw`**.
 - **`live_time/1`** — a time the browser keeps current (`DashboardLiveTime`):
-  `format` `:time` / `:date_short` / `:date_long` / `:offset`, `zone` (a
+  `format` `:time` / `:date_short` / `:date_long` / `:datetime` /
+  `:offset`, the viewer-relative `:day_rel` ("tomorrow") and `:offset_diff`
+  ("+7h"), and against a fixed instant `:countdown` (counts up once past;
+  the root gets `data-past`) and `:relative` ("5 minutes ago"); `zone` (a
   stored value, `PhoenixKitDashboards.Zones`), `hour_cycle` (`"auto"`,
-  `"24h"`, `"12h"`). The server renders a snapshot; the `<time>` is
-  `phx-update="ignore"` so a re-render never overwrites the ticking text. No
-  server refresh tick for anything that is just "the time".
+  `"24h"`, `"12h"`). The instant is `at` (a `DateTime`) or `at_wall`, a
+  wall time `"2026-12-24T18:00"` in `zone` that the BROWSER turns into an
+  instant (its zone database; the server's is optional). A `:time` root
+  gets `data-night` from 20:00 to 06:00 in its zone. The server renders a
+  snapshot; the `<time>` is `phx-update="ignore"` so a re-render never
+  overwrites the ticking text. No server refresh tick for anything that is
+  just "the time". The pure functions behind it are exported for
+  `test/js/` (`ltParts`, `ltWallToMs`, `ltCountdown`, …).
+- **`dial/1`** — an analog dial in any zone, the hands turned by CSS
+  animation from a server-written phase and re-phased by
+  `DashboardClockFace`; `numbers` puts 1–12 on it (hidden on a dial under
+  110px).
 - **`kit_styles/1`** — the components' CSS, once per board (grid and pixel
   modes render it). Container queries and keyframes need real CSS; the tag
   carries the page's nonce.
-- **`PhoenixKitDashboards.Zones`** — what a stored zone means: `"local"` (the
+- **`PhoenixKitDashboards.Zones`** — what a stored zone means and what it
+  is called (`display_name/1`: the city, an IANA zone's last part, "UTC",
+  "UTC+2"): `"local"` (the
   viewer's own, the default), `"UTC"`, any IANA name, legacy fixed offsets
   (`"UTC+2"`, no daylight saving, kept and still offered). The BROWSER
   resolves zones (Intl carries the IANA database), so city zones work without
@@ -395,13 +409,18 @@ made this way and the worked example.
 4. **The bar:** it reads well in every box on the kit page
    (`dashboards/kit`, `Web.KitLive`: tiny 96×56 to wall 640×400, light and
    dark), on a board, and in the phone's one column. Add the widget to the
-   kit page (today it renders the clock only: the second widget generalizes
-   it to a list of widgets and their settings); take before/after
+   kit page (`KitLive.samples/0`: a widget, a view and its settings);
+   take before/after
    screenshots there. The kit page drops the admin `max-w-5xl` container on
    purpose: its widest box is 640px and a row holds several.
 5. Its own CSS goes in `kit_styles/1` (one place), its JS in the bundle with
    pure functions exported for `test/js/` (the clock's `ltParts` /
    `faceVars`).
+
+The time widgets made this way: **Clock**, **World clock** (up to six
+places, a row each with the day and the lead over the viewer; analog is a
+dial per place) and **Countdown** (a `:datetime` setting plus a zone; after
+the moment, the time since or a message).
 
 The clock: three views (normal, digital, analog), detail tiers (time →
 label → seconds → short date → long date with weekday), an analog dial whose
