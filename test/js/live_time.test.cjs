@@ -70,3 +70,22 @@ test("the page's language with the browser's region when they match", () => {
   assert.equal(ltLocale("et", "en-US"), "et");
   assert.equal(ltLocale(null, "et-EE"), "et-EE");
 });
+
+test("the locale's own pattern is kept: fr-CA words, a day period first in ko/zh", () => {
+  const at = Date.UTC(2024, 5, 15, 18, 30, 45);
+  const fr = ltParts(at, { tz: "UTC" }, "fr-CA", "24h");
+  assert.equal(fr.hm + fr.sec, "18 h 30 min 45 s");
+
+  for (const loc of ["ko", "zh-CN"]) {
+    const p = ltParts(at, { tz: "UTC" }, loc, "12h");
+    assert.equal(p.periodFirst, true, loc);
+    assert.equal(p.hm, "06:30", loc);
+  }
+
+  const us = ltParts(at, { tz: "UTC" }, "en-US", "12h");
+  assert.equal(us.periodFirst, false);
+  assert.equal(us.period, "PM");
+
+  const fi = ltParts(at, { tz: "UTC" }, "fi", "24h");
+  assert.equal(fi.hm + fi.sec, "18.30.45");
+});

@@ -42,6 +42,21 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidgetTest do
     assert render_clock(settings: %{"timezone" => "UTC"}) =~ ~r/pk-clock-label[^>]*>UTC</
     assert render_clock(settings: %{"timezone" => "UTC+2"}) =~ ">UTC+2<"
     assert render_clock(settings: %{"timezone" => "UTC", "label" => "Office"}) =~ ">Office<"
+    # A zone outside the city list: its own name, never unlabelled.
+    assert render_clock(settings: %{"timezone" => "Pacific/Chatham"}) =~ ">Chatham<"
+    assert render_clock(settings: %{"timezone" => "America/Port_of_Spain"}) =~ ">Port of Spain<"
+  end
+
+  test "UTC or an offset is not named twice when the offset line shows" do
+    for zone <- ["UTC", "UTC+2"] do
+      html = render_clock(settings: %{"timezone" => zone, "show_timezone" => "true"})
+      refute html =~ "pk-clock-label"
+      assert html =~ "pk-clock-zone"
+    end
+
+    # A city keeps its name above its offset.
+    html = render_clock(settings: %{"timezone" => "Europe/Tallinn", "show_timezone" => "true"})
+    assert html =~ ">Tallinn<"
   end
 
   test "the offset line only when asked" do

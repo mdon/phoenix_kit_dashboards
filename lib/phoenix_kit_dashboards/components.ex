@@ -265,7 +265,7 @@ defmodule PhoenixKitDashboards.Components do
         justify-content: center; gap: .3rem; padding: 6px 12px; text-align: center;
         line-height: 1; color: var(--color-base-content);
       }
-      .pk-clock-label, .pk-clock-meta { color: color-mix(in oklab, var(--color-base-content) 62%, transparent); }
+      .pk-clock-label, .pk-clock-meta { color: color-mix(in oklab, var(--color-base-content) 72%, transparent); }
       .pk-clock-label {
         display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         font-size: clamp(.75rem, 7cqh, 1rem); font-weight: 500; letter-spacing: .01em;
@@ -317,7 +317,9 @@ defmodule PhoenixKitDashboards.Components do
       .pk-clock--analog .pk-clock-digits { display: none; }
       .pk-clock-face {
         position: relative; flex: none; aspect-ratio: 1; border-radius: 9999px;
-        width: min(92cqw, calc(100cqh - var(--pk-face-room)), 34rem);
+        width: min(calc(100cqw - 24px), calc(100cqh - var(--pk-face-room)), 34rem);
+        /* The ticks turn about the centre in full-size boxes; keep those boxes in. */
+        overflow: hidden;
         background: color-mix(in oklab, var(--color-base-content) 4%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 14%, transparent);
         color: var(--color-base-content);
@@ -346,11 +348,6 @@ defmodule PhoenixKitDashboards.Components do
       }
       @keyframes pk-spin { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
 
-      /* Too small for a dial: the digital time stands in. */
-      @container pkw (max-width: 71px), (max-height: 71px) {
-        .pk-clock--analog .pk-clock-face { display: none; }
-        .pk-clock--analog .pk-clock-digits { display: block; }
-      }
       /* The second hand and the minute marks only where they read. */
       @container pkw (min-width: 150px) and (min-height: 150px) {
         .pk-hand--s { display: block; }
@@ -374,9 +371,31 @@ defmodule PhoenixKitDashboards.Components do
         .pk-clock--analog:has(.pk-lt-period) .pk-clock-digits { --pk-ws: 6.6; }
       }
 
+      /* Too small for a dial (under 72px across once padded, or 72px high):
+         the digital time stands in, at the digital view's own size. After the
+         wide rule, so a long low box gets full-size digits, not the beside-a-
+         dial ones. */
+      @container pkw (max-width: 95px), (max-height: 71px) {
+        .pk-clock--analog { flex-direction: column; }
+        .pk-clock--analog .pk-clock-face { display: none; }
+        .pk-clock--analog .pk-clock-text { align-items: center; text-align: center; }
+        .pk-clock--analog .pk-clock-meta { display: none; }
+        /* The tier's own sizes, as the digital view gets them. */
+        .pk-clock--analog .pk-clock-digits,
+        .pk-clock--analog:has(.pk-lt-period) .pk-clock-digits { display: block; --pk-hs: inherit; --pk-ws: inherit; }
+      }
+
       @container pkw (min-width: 600px) and (min-aspect-ratio: 8 / 5) {
         .pk-clock--analog .pk-clock-date-long { display: block; }
         .pk-clock--analog .pk-clock-date-short { display: none; }
+      }
+
+      /* A narrow, tall box: the seconds would squeeze the time into a small
+         line in a mostly empty card. Hours and minutes, large, instead. */
+      @container pkw (max-width: 259px) and (max-aspect-ratio: 4 / 5) {
+        .pk-clock .pk-lt-sec { display: none; }
+        .pk-clock { --pk-ws: 30; }
+        .pk-clock:has(.pk-lt-period) { --pk-ws: 24; }
       }
 
       @media (prefers-reduced-motion: reduce) {

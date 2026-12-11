@@ -23,9 +23,9 @@ personal / system / role.
   `phoenix_kit_projects` additionally consumes the duck-typed
   `phoenix_kit_project_extensions/0` entry this module exports.
 - **Admin surface:** one visible tab **Dashboards** (`/admin/dashboards`,
-  priority 650, group `:admin_modules`) plus four hidden tabs —
-  `dashboards/new`, `dashboards/:uuid/edit` (form) and `dashboards/:uuid`
-  (builder), one VISIBLE subtab **Places** (`dashboards/places`, the placement
+  priority 650, group `:admin_modules`) plus hidden tabs —
+  `dashboards/new`, `dashboards/:uuid/edit` (form), `dashboards/:uuid`
+  (builder) and `dashboards/kit` (the widget kit, `dashboards.manage`), one VISIBLE subtab **Places** (`dashboards/places`, the placement
   control screen) — plus one generated tab per declared `:module_tab` slot at
   `dashboards/places/<slug>`, hung under the DECLARING module's sidebar entry.
 - **Module key** `"dashboards"`; settings prefix `dashboards_` (only
@@ -129,8 +129,8 @@ Repo-local aliases:
   `DashboardFreeFit`, `DashboardFitScreen`, `DashboardFullscreen`,
   `DashboardVisibility`, `DashboardLiveTime`, `DashboardClockFace`. They are **enhancement only** — both dashboard types
   render and stay fully operable without JavaScript through the Settings
-  modal's size / Column-Row / X-Y inputs, and nothing uses
-  `phx-update="ignore"`. Never register a hook from an inline `<script>`:
+  modal's size / Column-Row / X-Y inputs. The only `phx-update="ignore"` is
+  `live_time/1`'s inner `<time>`, whose text the browser keeps. Never register a hook from an inline `<script>`:
   morphdom does not execute inserted script tags, so the hook vanishes on
   LiveView navigation.
 - **Tailwind:** `css_sources/0` returns `[:phoenix_kit_dashboards]`; core's
@@ -361,8 +361,8 @@ improves every widget using it. They live here (`PhoenixKitDashboards.Components
 until something outside dashboards needs them. The clock is the first widget
 made this way and the worked example.
 
-- **`frame/1`** — the card: optional `label` / `icon` row, the body, an
-  optional `:footer` link, and `state` (`:ok`, `:loading`, `:empty`,
+- **`frame/1`** — the card: optional `label` / `icon` row (with an
+  `:actions` slot at its end), the body, an optional `:footer` link, and `state` (`:ok`, `:loading`, `:empty`,
   `:denied`, `:error`, worded by `state_message`). Its body is a **size
   container named `pkw`**.
 - **`live_time/1`** — a time the browser keeps current (`DashboardLiveTime`):
@@ -395,7 +395,10 @@ made this way and the worked example.
 4. **The bar:** it reads well in every box on the kit page
    (`dashboards/kit`, `Web.KitLive`: tiny 96×56 to wall 640×400, light and
    dark), on a board, and in the phone's one column. Add the widget to the
-   kit page; take before/after screenshots there.
+   kit page (today it renders the clock only: the second widget generalizes
+   it to a list of widgets and their settings); take before/after
+   screenshots there. The kit page drops the admin `max-w-5xl` container on
+   purpose: its widest box is 640px and a row holds several.
 5. Its own CSS goes in `kit_styles/1` (one place), its JS in the bundle with
    pure functions exported for `test/js/` (the clock's `ltParts` /
    `faceVars`).
