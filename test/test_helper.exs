@@ -16,7 +16,8 @@ support_dir = Path.expand("support", __DIR__)
   "activity_log_assertions.ex",
   "fixtures.ex",
   "data_case.ex",
-  "live_case.ex"
+  "live_case.ex",
+  "ticker_widget.ex"
 ]
 |> Enum.each(&Code.require_file(&1, support_dir))
 

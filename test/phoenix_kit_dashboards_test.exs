@@ -32,9 +32,13 @@ defmodule PhoenixKitDashboardsTest do
     test "admin tabs are well-formed" do
       tabs = PhoenixKitDashboards.admin_tabs()
       assert Enum.any?(tabs, &(&1.id == :admin_dashboards))
-      # Places changes what everyone sees, so it needs the sub-key.
-      {[places], rest} = Enum.split_with(tabs, &(&1.id == :admin_dashboards_places))
-      assert places.permission == "dashboards.manage"
+      # Places changes what everyone sees, and the widget kit is a tool for
+      # whoever shapes shared dashboards: both need the sub-key.
+      {managed, rest} =
+        Enum.split_with(tabs, &(&1.id in [:admin_dashboards_places, :admin_dashboards_kit]))
+
+      assert length(managed) == 2
+      assert Enum.all?(managed, &(&1.permission == "dashboards.manage"))
       assert Enum.all?(rest, &(&1.permission == "dashboards"))
     end
 
@@ -445,8 +449,8 @@ defmodule PhoenixKitDashboardsTest do
   end
 
   describe "live refresh contract" do
-    test "clock declares a refresh interval; note is static" do
-      assert Registry.get("core.clock").refresh_interval == 1000
+    test "no built-in ticks from the server: the clock's browser keeps the time" do
+      assert Registry.get("core.clock").refresh_interval == nil
       assert Registry.get("core.note").refresh_interval == nil
     end
 

@@ -520,14 +520,29 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
   end
 
   describe "live refresh" do
+    # A widget the server refreshes every second (the clock no longer does:
+    # its browser keeps the time). Registered as a host provider here.
+    setup do
+      Application.put_env(:phoenix_kit_dashboards, :widget_providers, [
+        PhoenixKitDashboards.Test.TickerWidget
+      ])
+
+      PhoenixKitDashboards.Registry.refresh()
+
+      on_exit(fn ->
+        Application.delete_env(:phoenix_kit_dashboards, :widget_providers)
+        PhoenixKitDashboards.Registry.refresh()
+      end)
+    end
+
     test "a refresh tick re-renders live widgets without crashing", %{conn: conn} do
       {conn, user} = sign_in(conn)
       dashboard = fixture_dashboard(user.uuid)
-      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "test.ticker")
 
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
-      # Drive the periodic tick directly; the clock widget must re-render live.
+      # Drive the periodic tick directly; the ticker must re-render live.
       send(view.pid, :refresh_tick)
       html = render(view)
       assert html =~ ~r/\d{2}:\d{2}:\d{2}/
@@ -536,8 +551,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
     test "the tick actually advances a live widget — clocks must not freeze", %{conn: conn} do
       {conn, user} = sign_in(conn)
       dashboard = fixture_dashboard(user.uuid)
-      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
-      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "test.ticker")
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "test.ticker")
 
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
@@ -559,7 +574,7 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
     test "tab-visibility pause/resume are handled and don't crash the view", %{conn: conn} do
       {conn, user} = sign_in(conn)
       dashboard = fixture_dashboard(user.uuid)
-      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "test.ticker")
 
       {:ok, view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
@@ -572,7 +587,7 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       assert render_hook(view, "refresh_pause", %{}) =~ ~r/\d{2}:\d{2}:\d{2}/
       assert render_hook(view, "refresh_resume", %{}) =~ ~r/\d{2}:\d{2}:\d{2}/
 
-      # A tick after resume still refreshes the clock (loop restarted).
+      # A tick after resume still refreshes the ticker (loop restarted).
       send(view.pid, :refresh_tick)
       assert render(view) =~ ~r/\d{2}:\d{2}:\d{2}/
     end

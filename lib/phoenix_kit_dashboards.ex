@@ -284,6 +284,21 @@ defmodule PhoenixKitDashboards do
         visible: true,
         live_view: {PhoenixKitDashboards.Web.PlacesLive, :index}
       },
+      # The widget kit (every component at fixed box sizes, light and dark).
+      # Static, so it too precedes the dynamic "dashboards/:uuid" below.
+      %Tab{
+        id: :admin_dashboards_kit,
+        label: "Widget kit",
+        gettext_backend: PhoenixKitDashboards.Gettext,
+        gettext_domain: "default",
+        path: "dashboards/kit",
+        priority: 652,
+        level: :admin,
+        permission: "dashboards.manage",
+        parent: :admin_dashboards,
+        visible: false,
+        live_view: {PhoenixKitDashboards.Web.KitLive, :index}
+      },
       # The per-dashboard builder. Dynamic :uuid segment is spliced verbatim
       # into the generated route.
       %Tab{
@@ -338,6 +353,7 @@ defmodule PhoenixKitDashboards do
       dgettext_noop("default", "Dashboard Settings"),
       dgettext_noop("default", "Dashboard Builder"),
       dgettext_noop("default", "Places"),
+      dgettext_noop("default", "Widget kit"),
       dgettext_noop("default", "Manage shared dashboards and places"),
       dgettext_noop(
         "default",

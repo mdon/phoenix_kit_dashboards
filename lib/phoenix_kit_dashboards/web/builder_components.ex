@@ -366,6 +366,8 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
             }
           }
         </style>
+        <%!-- The widget components' CSS (frame, live time, the clock). --%>
+        <PhoenixKitDashboards.Components.kit_styles />
         <div class={[
           "pk-board [container-name:pkboard] [container-type:inline-size]",
           not @readonly && "rounded-lg bg-base-100 shadow-sm ring-1 ring-base-content/15"
@@ -465,6 +467,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
           }
         }
       </style>
+      <PhoenixKitDashboards.Components.kit_styles />
       <div class="pk-free-spacer relative" style={"width: #{@cw}px; height: #{@ch}px;"}>
         <div
           id={"#{@id_prefix}dashboard-free-grid"}
@@ -1280,12 +1283,14 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   end
 
   def settings_field(%{field: %{type: :select}} = assigns) do
+    assigns = assign(assigns, :options, translate_options(assigns.field[:options] || []))
+
     ~H"""
     <.select
       name={"settings[#{@field.key}]"}
       label={translate_catalog(@field[:label]) || @field.key}
       value={@value}
-      options={@field[:options] || []}
+      options={@options}
     />
     """
   end
@@ -1299,6 +1304,18 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       value={@value}
     />
     """
+  end
+
+  # Option labels are catalog data like the field's label: translated at
+  # render (the catalog is built once, in no one's language). `{group,
+  # [options]}` is an option group (Phoenix's options_for_select), its name
+  # translated too; a plain string is both label and value, left as it is.
+  defp translate_options(options) do
+    Enum.map(options, fn
+      {group, list} when is_list(list) -> {translate_catalog(group), translate_options(list)}
+      {label, value} -> {translate_catalog(label), value}
+      value -> value
+    end)
   end
 
   # An instance placed before context existed has no bind at all, and its
