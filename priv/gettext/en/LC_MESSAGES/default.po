@@ -1196,9 +1196,9 @@ msgid "Kyiv"
 msgstr ""
 
 #: lib/phoenix_kit_dashboards/web/kit_live.ex:88
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Light"
-msgstr "Height"
+msgstr ""
 
 #: lib/phoenix_kit_dashboards/zones.ex:35
 #, elixir-autogen, elixir-format
@@ -1342,16 +1342,16 @@ msgstr ""
 
 #: lib/phoenix_kit_dashboards.ex:356
 #: lib/phoenix_kit_dashboards/web/kit_live.ex:50
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Widget kit"
-msgstr "Widgets"
+msgstr ""
 
 #: lib/phoenix_kit_dashboards/components.ex:117
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "You don't have access to this."
 msgstr ""
 
 #: lib/phoenix_kit_dashboards/web/kit_live.ex:58
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "You don't have permission to open the widget kit."
 msgstr ""
