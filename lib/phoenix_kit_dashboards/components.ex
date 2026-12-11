@@ -23,10 +23,13 @@ defmodule PhoenixKitDashboards.Components do
       `@container pkw (min-width: …) and (min-height: …)` rules (the board's
       columns change width with the screen, so the server cannot know it).
     * `live_time/1` — a time the browser keeps current (`DashboardLiveTime`
-      hook): the time of day, a short or long date, or the zone's offset, in
-      any IANA zone or the viewer's own, in the viewer's language. The server
+      hook): the time of day, a date, the zone's offset or its lead over the
+      viewer, a countdown to an instant or "5 minutes ago", in any IANA zone
+      or the viewer's own, in the viewer's language. The server
       renders a snapshot for the first paint and for pages without
       JavaScript; there is no server tick.
+    * `dial/1` — an analog dial in any zone, its hands turned by CSS
+      animation (no tick from anyone), optionally numbered.
     * `kit_styles/1` — the CSS the components (and the built-in widgets that
       use them) need, rendered once per board with the page's nonce.
 
@@ -119,18 +122,45 @@ defmodule PhoenixKitDashboards.Components do
 
   # ── live_time ─────────────────────────────────────────────────────────
 
+  @formats [
+    :time,
+    :date_short,
+    :date_long,
+    :offset,
+    :datetime,
+    :day_rel,
+    :offset_diff,
+    :countdown,
+    :relative
+  ]
+
   @doc """
   A time the browser keeps current, in one `format`:
 
     * `:time` — hours and minutes, with the seconds in their own element
       (`.pk-lt-sec`, so a widget can show them only where they fit) and the
-      day period (`.pk-lt-period`, AM/PM) in another;
+      day period (`.pk-lt-period`, AM/PM) in another. The root carries
+      `data-night` from 20:00 to 06:00 in the zone;
     * `:date_short` — "11 Dec"; `:date_long` — "Thursday, 11 December";
-    * `:offset` — the zone's current offset, "GMT+2" (DST-aware).
+    * `:datetime` — "Thu 24 December at 18:00";
+    * `:offset` — the zone's current offset, "GMT+2" (DST-aware);
+    * `:day_rel` — the zone's day against the viewer's: "tomorrow",
+      "yesterday", nothing when it is the same day;
+    * `:offset_diff` — the zone's lead over the viewer: "+7h", nothing when
+      none;
+    * `:countdown` — the time to `at` (`.pk-lt-days` "12 days",
+      `.pk-lt-dshort` "12d", `.pk-lt-hm`, `.pk-lt-sec`), counting up once
+      past, when the root carries `data-past`;
+    * `:relative` — `at` against now: "5 minutes ago", "in 2 hours".
 
   `zone` is a stored zone value (`"local"`, `"UTC"`, an IANA name, a fixed
   offset — see `PhoenixKitDashboards.Zones`); `hour_cycle` is `"auto"` (the
   viewer's language decides), `"24h"` or `"12h"`.
+
+  A fixed instant instead of now: `at` (a `DateTime`), or `at_wall`, a wall
+  time `"2026-12-24T18:00"` in `zone` (what a person types for "when"; the
+  browser turns it into an instant with its zone database). The time and
+  date formats then show that instant.
 
   The element's own text is the browser's (`phx-update="ignore"`): a
   LiveView re-render does not write the server's snapshot back over the
@@ -138,20 +168,31 @@ defmodule PhoenixKitDashboards.Components do
   which a re-render does update.
   """
   attr(:id, :string, required: true)
-  attr(:format, :atom, required: true, values: [:time, :date_short, :date_long, :offset])
+  attr(:format, :atom, required: true, values: @formats)
   attr(:zone, :any, default: "local")
   attr(:hour_cycle, :string, default: "auto")
+  attr(:at, :any, default: nil, doc: "a DateTime: show or count to this instant")
+  attr(:at_wall, :string, default: nil, doc: ~s(a wall time "2026-12-24T18:00" in `zone`))
   attr(:class, :any, default: nil)
 
   def live_time(assigns) do
     zone = Zones.resolve(assigns.zone)
-    snap = snapshot(zone)
+    now = DateTime.utc_now()
+    target = instant(assigns.at, assigns.at_wall, zone)
+    shown = if assigns.format in [:countdown, :relative], do: now, else: target || now
+    # A wall time IS what the zone's clock shows then, whatever the server
+    # knows about zones: paint it as given.
+    wall = is_binary(assigns.at_wall) && parse_wall(assigns.at_wall)
 
     assigns =
       assign(assigns,
         resolved: zone,
-        snap: snap,
-        locale: Gettext.get_locale(PhoenixKitDashboards.Gettext)
+        now: now,
+        target: target,
+        snap: paint(snapshot(zone, shown), wall, assigns.at),
+        locale: Gettext.get_locale(PhoenixKitDashboards.Gettext),
+        at_iso: match?(%DateTime{}, assigns.at) && DateTime.to_iso8601(assigns.at),
+        past: target != nil and DateTime.compare(target, now) == :lt
       )
 
     ~H"""
@@ -164,22 +205,77 @@ defmodule PhoenixKitDashboards.Components do
       data-offset={offset_attr(@resolved)}
       data-hour-cycle={@hour_cycle}
       data-locale={@locale}
+      data-at={@at_iso || nil}
+      data-at-wall={!@at_iso && @at_wall}
+      data-past={@format == :countdown and @past}
     ><time id={@id <> "-t"} datetime={DateTime.to_iso8601(@snap.utc)} phx-update="ignore">{snapshot_text(
           @format,
           @snap,
-          @hour_cycle
+          @hour_cycle,
+          @now,
+          @target
         )}</time></span>
     """
   end
+
+  defp paint(snap, %NaiveDateTime{} = wall, nil), do: %{snap | wall: wall}
+  defp paint(snap, _wall, _at), do: snap
+
+  # `at` or `at_wall` as a UTC instant, when the server can tell: nil for the
+  # viewer's own zone (unknown here) and for an IANA zone without a time zone
+  # database. Then a countdown paints nothing and never claims "past" before
+  # the browser, which knows, has placed it.
+  @doc false
+  def instant(%DateTime{} = at, _wall, _zone), do: at
+
+  def instant(_at, wall, zone) when is_binary(wall) do
+    case parse_wall(wall) do
+      nil -> nil
+      naive -> wall_to_utc(naive, zone)
+    end
+  end
+
+  def instant(_at, _wall, _zone), do: nil
+
+  @doc false
+  def parse_wall(wall) when not is_binary(wall), do: nil
+
+  def parse_wall(wall) do
+    with true <- Regex.match?(~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/, wall),
+         {:ok, naive} <-
+           NaiveDateTime.from_iso8601(
+             if(String.length(wall) == 16, do: wall <> ":00", else: wall)
+           ) do
+      naive
+    else
+      _ -> nil
+    end
+  end
+
+  defp wall_to_utc(naive, {:offset, m}),
+    do: naive |> NaiveDateTime.add(-m * 60, :second) |> DateTime.from_naive!("Etc/UTC")
+
+  defp wall_to_utc(naive, {:iana, "UTC"}), do: DateTime.from_naive!(naive, "Etc/UTC")
+
+  defp wall_to_utc(naive, {:iana, name}) do
+    case DateTime.from_naive(naive, name) do
+      {:ok, dt} -> DateTime.shift_zone!(dt, "Etc/UTC")
+      {:ambiguous, dt, _} -> DateTime.shift_zone!(dt, "Etc/UTC")
+      {:gap, _, dt} -> DateTime.shift_zone!(dt, "Etc/UTC")
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  defp wall_to_utc(_naive, :local), do: nil
 
   # The server's best guess at the zone's wall time for the first paint: an
   # IANA zone needs a time zone database the host may not have, and the
   # viewer's own zone is unknown here — both fall back to UTC (labelled so),
   # which the browser corrects on connect.
   @doc false
-  def snapshot(zone) do
-    utc = DateTime.utc_now()
-
+  def snapshot(zone, utc \\ DateTime.utc_now()) do
     {wall, label} =
       case zone do
         {:offset, m} -> {DateTime.add(utc, m * 60, :second), offset_label(m)}
@@ -219,7 +315,7 @@ defmodule PhoenixKitDashboards.Components do
   defp offset_attr(_zone), do: nil
 
   # The snapshot's text, shaped like the hook's so the swap is invisible.
-  defp snapshot_text(:time, %{wall: w}, cycle) do
+  defp snapshot_text(:time, %{wall: w}, cycle, _now, _target) do
     {hh, period} = hour(w.hour, cycle)
     assigns = %{hm: "#{hh}:#{pad(w.minute)}", sec: ":#{pad(w.second)}", period: period}
 
@@ -231,14 +327,105 @@ defmodule PhoenixKitDashboards.Components do
     """
   end
 
-  defp snapshot_text(:date_short, %{wall: w}, _cycle), do: Calendar.strftime(w, "%-d %b")
-  defp snapshot_text(:date_long, %{wall: w}, _cycle), do: Calendar.strftime(w, "%A, %-d %B")
-  defp snapshot_text(:offset, %{label: label}, _cycle), do: label
+  defp snapshot_text(:countdown, _snap, _cycle, _now, nil), do: ""
+
+  defp snapshot_text(:countdown, _snap, _cycle, now, target) do
+    t = abs(DateTime.diff(target, now, :second))
+    days = div(t, 86_400)
+
+    assigns = %{
+      long: if(days > 0, do: ngettext("%{count} day", "%{count} days", days) <> " ", else: ""),
+      short: if(days > 0, do: "#{days}d ", else: ""),
+      hm: "#{pad(div(rem(t, 86_400), 3600))}:#{pad(div(rem(t, 3600), 60))}",
+      sec: ":#{pad(rem(t, 60))}"
+    }
+
+    ~H"""
+    <span class="pk-lt-days">{@long}</span><span class="pk-lt-dshort">{@short}</span><span class="pk-lt-hm">{@hm}</span><span class="pk-lt-sec">{@sec}</span>
+    """
+  end
+
+  defp snapshot_text(:relative, _snap, _cycle, _now, nil), do: ""
+  defp snapshot_text(:relative, _snap, _cycle, _now, t), do: Calendar.strftime(t, "%-d %b %H:%M")
+  defp snapshot_text(f, _snap, _cycle, _now, _target) when f in [:day_rel, :offset_diff], do: ""
+  defp snapshot_text(:date_short, %{wall: w}, _c, _n, _t), do: Calendar.strftime(w, "%-d %b")
+  defp snapshot_text(:date_long, %{wall: w}, _c, _n, _t), do: Calendar.strftime(w, "%A, %-d %B")
+
+  defp snapshot_text(:datetime, %{wall: w}, _c, _n, _t),
+    do: Calendar.strftime(w, "%a %-d %B, %H:%M")
+
+  defp snapshot_text(:offset, %{label: label}, _c, _n, _t), do: label
 
   defp hour(h, "12h"), do: {pad(rem(h + 11, 12) + 1), if(h < 12, do: "AM", else: "PM")}
   defp hour(h, _cycle), do: {pad(h), nil}
 
   defp pad(n), do: n |> Integer.to_string() |> String.pad_leading(2, "0")
+
+  # ── dial ──────────────────────────────────────────────────────────────
+
+  @doc """
+  An analog dial in `zone`. The hands turn by CSS animation from the phase
+  the server writes (`--pk-h/m/s`: seconds into the half-day, hour, minute),
+  so a re-render or a page without JavaScript still shows the right time and
+  keeps moving; the `DashboardClockFace` hook re-phases them from the
+  browser's clock in the zone on connect, on waking and at daylight-saving
+  changes. `numbers` puts 1–12 on the dial. Sized by its container's CSS
+  (`.pk-clock-face`); it is square and draws itself relative to its width.
+  """
+  attr(:id, :string, required: true)
+  attr(:zone, :any, default: "local")
+  attr(:numbers, :boolean, default: false)
+  attr(:class, :any, default: nil)
+
+  def dial(assigns) do
+    zone = Zones.resolve(assigns.zone)
+    w = snapshot(zone).wall
+    s = w.second + elem(w.microsecond, 0) / 1_000_000
+
+    assigns =
+      assign(assigns,
+        resolved: zone,
+        phase:
+          "--pk-h: #{Float.round(rem(w.hour, 12) * 3600 + w.minute * 60 + s, 3)}; " <>
+            "--pk-m: #{Float.round(w.minute * 60 + s, 3)}; --pk-s: #{Float.round(s, 3)};",
+        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0}),
+        numerals:
+          for n <- 1..12 do
+            rad = n * :math.pi() / 6
+
+            {n, Float.round(50 + 36 * :math.sin(rad), 2),
+             Float.round(50 - 36 * :math.cos(rad), 2)}
+          end
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={["pk-clock-face", @numbers && "pk-clock-face--numbers", @class]}
+      phx-hook="DashboardClockFace"
+      data-zone={zone_attr(@resolved)}
+      data-offset={offset_attr(@resolved)}
+      style={@phase}
+      aria-hidden="true"
+    >
+      <span
+        :for={{deg, major, cardinal} <- @ticks}
+        class={["pk-tick", major && "pk-tick--major", cardinal && "pk-tick--card"]}
+        style={"transform: rotate(#{deg}deg)"}
+      ></span>
+      <span
+        :for={{n, x, y} <- @numerals}
+        :if={@numbers}
+        class="pk-numeral"
+        style={"left: #{x}%; top: #{y}%"}
+      >{n}</span>
+      <span class="pk-hand pk-hand--h"></span>
+      <span class="pk-hand pk-hand--m"></span>
+      <span class="pk-hand pk-hand--s"></span>
+      <span class="pk-face-hub"></span>
+    </div>
+    """
+  end
 
   # ── shared CSS ────────────────────────────────────────────────────────
 
@@ -252,6 +439,9 @@ defmodule PhoenixKitDashboards.Components do
     ~H"""
     <style nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}>
       .pk-wf-body { container: pkw / size; }
+      /* A low card gives its whole height to the body: no label row. */
+      .pk-wf { container: pkf / size; }
+      @container pkf (max-height: 99px) { .pk-wf-head { display: none !important; } }
       .pk-lt { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
       .pk-lt-period { font-size: .42em; font-weight: 500; letter-spacing: .03em; opacity: .65; }
 
@@ -303,6 +493,9 @@ defmodule PhoenixKitDashboards.Components do
         .pk-clock-date-short, .pk-clock-zone { display: block; }
         .pk-clock { --pk-hs: 44; --pk-face-room: 40px; }
         .pk-clock--labelled { --pk-hs: 36; --pk-face-room: 64px; }
+        /* The offset line under the date: one more line for the dial to leave. */
+        .pk-clock:has(.pk-clock-zone) { --pk-face-room: 58px; }
+        .pk-clock.pk-clock--labelled:has(.pk-clock-zone) { --pk-face-room: 84px; }
       }
       @container pkw (min-height: 150px) and (min-width: 250px) {
         .pk-clock-date-short { display: none; }
@@ -396,6 +589,173 @@ defmodule PhoenixKitDashboards.Components do
         .pk-clock .pk-lt-sec { display: none; }
         .pk-clock { --pk-ws: 30; }
         .pk-clock:has(.pk-lt-period) { --pk-ws: 24; }
+      }
+
+      /* The clock's own choices: seconds always / never, no date. Two
+         classes, so they outrank every size tier. */
+      .pk-clock.pk-clock--sec-always .pk-lt-sec { display: inline !important; }
+      .pk-clock.pk-clock--sec-always { --pk-ws: 19; }
+      .pk-clock.pk-clock--sec-always:has(.pk-lt-period) { --pk-ws: 16; }
+      .pk-clock.pk-clock--sec-never .pk-lt-sec,
+      .pk-clock.pk-clock--sec-never .pk-hand--s { display: none !important; }
+      .pk-clock.pk-clock--sec-never { --pk-ws: 30; }
+      .pk-clock.pk-clock--sec-never:has(.pk-lt-period) { --pk-ws: 24; }
+      .pk-clock.pk-clock--no-date .pk-clock-date-short,
+      .pk-clock.pk-clock--no-date .pk-clock-date-long { display: none !important; }
+
+      /* Numbers on the dial: sized by the dial itself. */
+      .pk-clock-face--numbers { container-type: inline-size; }
+      .pk-numeral {
+        position: absolute; transform: translate(-50%, -50%); line-height: 1;
+        font-size: max(7px, 10cqi); font-weight: 500; font-variant-numeric: tabular-nums;
+        color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+      }
+      /* The numbers stand where the hour marks were. */
+      .pk-clock-face--numbers .pk-tick--major::before { display: none !important; }
+      /* Too small a dial to read twelve numbers: the hour marks instead. */
+      @container (max-width: 109px) {
+        .pk-numeral { display: none; }
+        .pk-clock-face--numbers .pk-tick--major::before { display: block !important; }
+      }
+
+      /* ── World clock ──────────────────────────────────────────────────
+         A row per place (--pk-n of them share the height). */
+      .pk-wc {
+        height: 100%; display: flex; flex-direction: column; justify-content: safe center;
+        padding: 2px 12px 4px; min-height: 0; overflow: hidden;
+      }
+      /* A row never shrinks below one readable line: the places that do not
+         fit are cut off at the bottom, never drawn over each other. */
+      .pk-wc-row {
+        flex: 1 0 1.4rem; min-height: 1.4rem; display: flex; align-items: center; gap: .75rem;
+        border-top: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+      }
+      .pk-wc-row:first-child { border-top: 0; }
+      .pk-wc-name { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: .5rem; }
+      .pk-wc-city {
+        font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        font-size: clamp(.75rem, calc(100cqh / var(--pk-n) * .28), 1.15rem);
+      }
+      .pk-wc-meta {
+        display: none; align-items: baseline; gap: .4rem; white-space: nowrap; font-size: .75rem;
+        color: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+      }
+      .pk-wc-time {
+        display: flex; align-items: center; gap: .3rem; white-space: nowrap; font-weight: 600; line-height: 1;
+        font-size: clamp(.85rem, min(calc(100cqh / var(--pk-n) * .5), 9cqw), 2.6rem);
+      }
+      .pk-wc--digital .pk-wc-time { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 500; }
+      .pk-wc .pk-lt-sec { display: none; color: color-mix(in oklab, var(--color-base-content) 55%, transparent); }
+      .pk-wc-night { display: none; width: .7em; height: .7em; color: color-mix(in oklab, var(--color-base-content) 55%, transparent); }
+      .pk-wc-row:has(.pk-lt[data-night]) .pk-wc-night { display: inline-block; }
+      .pk-wc-meta .pk-lt:has(time:empty) { display: none; }
+      @container pkw (min-width: 250px) { .pk-wc-meta { display: inline-flex; } }
+      /* Narrow: the name over the time. */
+      @container pkw (max-width: 139px) {
+        .pk-wc-row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; flex-basis: 2.3rem; }
+        .pk-wc-city { font-size: .7rem; max-width: 100%; }
+        .pk-wc-time { font-size: .85rem; }
+        .pk-wc .pk-lt-period, .pk-wc-night { display: none !important; }
+      }
+      @container pkw (min-width: 440px) { .pk-wc .pk-lt-sec { display: inline; } }
+
+      /* Analog: a dial per place, side by side; two per row in a tall box. */
+      .pk-wc--analog { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 10px 12px; padding: 8px 12px; }
+      /* Top-aligned, so every dial sits on one line whatever its text adds. */
+      .pk-wc--analog .pk-wc-row {
+        flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: 4px; border: 0;
+      }
+      .pk-wc--analog .pk-clock-face { width: min(100%, calc(100cqh - 76px), 16rem); }
+      .pk-wc--analog .pk-tick:not(.pk-tick--major)::before { display: none !important; }
+      .pk-wc--analog .pk-wc-name { flex: none; flex-direction: column; align-items: center; gap: 0; max-width: 100%; }
+      .pk-wc--analog .pk-wc-city { font-size: .8rem; max-width: 100%; }
+      .pk-wc--analog .pk-wc-meta {
+        font-size: .7rem; flex-wrap: wrap; justify-content: center; column-gap: .35rem; row-gap: 0;
+        max-width: 100%; white-space: normal;
+      }
+      .pk-wc--analog .pk-wc-meta .pk-lt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+      /* Five or six places: two rows of three. */
+      .pk-wc--analog:has(.pk-wc-row:nth-child(5)) .pk-wc-row { flex: 1 1 calc(33.3% - 12px); }
+      .pk-wc--analog:has(.pk-wc-row:nth-child(5)) .pk-clock-face { width: min(100%, calc(50cqh - 64px), 16rem); }
+      .pk-wc--analog .pk-wc-time { font-size: .8rem; font-weight: 500; }
+      @container pkw (max-aspect-ratio: 1 / 1) {
+        .pk-wc--analog .pk-wc-row { flex: 1 1 calc(50% - 12px); }
+        .pk-wc--analog .pk-clock-face { width: min(100%, calc(50cqh - 64px), 16rem); }
+      }
+      /* Too low or too narrow for dials: the list. */
+      @container pkw (max-height: 109px), (max-width: 139px) {
+        .pk-wc--analog { flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 2px 12px 4px; }
+        .pk-wc--analog .pk-wc-row { flex: 1 0 1.4rem; flex-direction: row; gap: .75rem; }
+        .pk-wc--analog .pk-clock-face { display: none; }
+        .pk-wc--analog .pk-wc-name { flex: 1 1 auto; flex-direction: row; align-items: baseline; gap: .5rem; }
+        .pk-wc--analog .pk-wc-time { font-size: clamp(.85rem, min(calc(100cqh / var(--pk-n) * .5), 9cqw), 2.6rem); font-weight: 600; }
+      }
+
+      @container pkw (max-width: 139px) {
+        .pk-wc--analog .pk-wc-row { flex-direction: column; align-items: flex-start; gap: 0; flex-basis: 2.3rem; }
+        .pk-wc--analog .pk-wc-name { flex: none; }
+      }
+
+      /* ── Countdown ────────────────────────────────────────────────────
+         Like the clock: everything rendered, the box decides. */
+      .pk-cd {
+        --pk-hs: 60; --pk-ws: 24;
+        height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: .25rem; padding: 6px 12px; text-align: center; min-height: 0;
+      }
+      .pk-cd:has(.pk-lt-dshort:not(:empty)) { --pk-ws: 17; }
+      .pk-cd-label { display: none; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .pk-cd-caption, .pk-cd-meta {
+        display: none; font-size: .8rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+      }
+      .pk-cd-digits {
+        font-weight: 600; line-height: 1; white-space: nowrap;
+        font-size: clamp(.95rem, min(calc(var(--pk-hs) * 1cqh), calc(var(--pk-ws) * 1cqw)), 6.5rem);
+      }
+      .pk-cd--digital .pk-cd-digits { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 500; }
+      .pk-cd .pk-lt-sec { display: none; color: color-mix(in oklab, var(--color-base-content) 55%, transparent); }
+      .pk-cd .pk-lt-days { display: none; }
+      .pk-cd .pk-lt-dshort, .pk-cd .pk-lt-days { color: color-mix(in oklab, var(--color-base-content) 80%, transparent); }
+      .pk-cd-since { display: none; }
+      .pk-cd:has(.pk-lt[data-past]) .pk-cd-left { display: none; }
+      .pk-cd:has(.pk-lt[data-past]) .pk-cd-since { display: inline; }
+      .pk-cd-done {
+        display: none; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden;
+        font-size: clamp(.75rem, min(28cqh, 8cqw), 3.5rem);
+      }
+      .pk-cd--message:has(.pk-lt[data-past]) .pk-cd-digits,
+      .pk-cd--message:has(.pk-lt[data-past]) .pk-cd-caption { display: none; }
+      .pk-cd--message:has(.pk-lt[data-past]) .pk-cd-done { display: block; }
+      @container pkw (min-width: 190px) and (min-height: 56px) {
+        .pk-cd .pk-lt-sec { display: inline; }
+        .pk-cd { --pk-ws: 16; }
+        .pk-cd:has(.pk-lt-dshort:not(:empty)) { --pk-ws: 12; }
+      }
+      @container pkw (min-height: 72px) and (min-width: 150px) {
+        .pk-cd-label { display: block; }
+        .pk-cd--labelled { --pk-hs: 46; }
+      }
+      @container pkw (min-height: 118px) and (min-width: 170px) {
+        .pk-cd-caption, .pk-cd-meta { display: block; }
+        .pk-cd { --pk-hs: 36; }
+        .pk-cd--labelled { --pk-hs: 28; }
+      }
+      @container pkw (min-width: 420px) and (min-height: 150px) {
+        .pk-cd .pk-lt-days { display: inline; }
+        .pk-cd .pk-lt-dshort { display: none; }
+        .pk-cd:has(.pk-lt-days:not(:empty)) { --pk-ws: 8.5; }
+      }
+      /* A narrow, tall box: no seconds, so the rest can grow (as the clock). */
+      @container pkw (max-width: 259px) and (max-aspect-ratio: 4 / 5) {
+        .pk-cd .pk-lt-sec { display: none; }
+        .pk-cd { --pk-ws: 24; }
+        .pk-cd:has(.pk-lt-dshort:not(:empty)) { --pk-ws: 17; }
+      }
+      /* Narrower still: the days over the clock. */
+      @container pkw (max-width: 139px) {
+        .pk-cd .pk-lt-dshort { display: block; }
+        .pk-cd:has(.pk-lt-dshort:not(:empty)) { --pk-ws: 24; }
       }
 
       @media (prefers-reduced-motion: reduce) {

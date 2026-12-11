@@ -23,7 +23,7 @@ msgstr[1] "%{count} widgets"
 msgid "A dashboard needs at least one layout."
 msgstr "A dashboard needs at least one layout."
 
-#: lib/phoenix_kit_dashboards/widgets.ex:25
+#: lib/phoenix_kit_dashboards/widgets.ex:27
 #, elixir-autogen, elixir-format
 msgid "A free-text note for reminders, links, or context — Markdown supported."
 msgstr "A free-text note for reminders, links, or context — Markdown supported."
@@ -54,12 +54,12 @@ msgstr "Add widgets from the panel on the right."
 msgid "Allow smaller than recommended"
 msgstr "Allow smaller than recommended"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:35
+#: lib/phoenix_kit_dashboards/widgets.ex:37
 #, elixir-autogen, elixir-format
 msgid "Analog"
 msgstr "Analog"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:27
+#: lib/phoenix_kit_dashboards/widgets.ex:29
 #, elixir-autogen, elixir-format
 msgid "Body"
 msgstr "Body"
@@ -90,9 +90,8 @@ msgstr "Cancel"
 msgid "Click to add, or drag onto the dashboard"
 msgstr "Click to add, or drag onto the dashboard"
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:100
-#: lib/phoenix_kit_dashboards/widgets.ex:28
-#: lib/phoenix_kit_dashboards/widgets/clock_widget.ex:99
+#: lib/phoenix_kit_dashboards/widgets.ex:30
+#: lib/phoenix_kit_dashboards/widgets/clock_widget.ex:102
 #, elixir-autogen, elixir-format
 msgid "Clock"
 msgstr "Clock"
@@ -123,7 +122,7 @@ msgstr "Column"
 msgid "Columns"
 msgstr "Columns"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:43
+#: lib/phoenix_kit_dashboards/widgets.ex:68
 #, elixir-autogen, elixir-format
 msgid "Compact (counts)"
 msgstr "Compact (counts)"
@@ -240,12 +239,12 @@ msgstr "Delete this layout? Its placements are removed; the widgets stay availab
 msgid "Deleting…"
 msgstr "Deleting…"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:42
+#: lib/phoenix_kit_dashboards/widgets.ex:67
 #, elixir-autogen, elixir-format
 msgid "Detailed (table)"
 msgstr "Detailed (table)"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:34
+#: lib/phoenix_kit_dashboards/widgets.ex:36
 #, elixir-autogen, elixir-format
 msgid "Digital"
 msgstr "Digital"
@@ -303,12 +302,12 @@ msgstr "Grid (responsive)"
 msgid "Height"
 msgstr "Height"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:45
+#: lib/phoenix_kit_dashboards/widgets.ex:70
 #, elixir-autogen, elixir-format
 msgid "Items"
 msgstr "Items"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:36
+#: lib/phoenix_kit_dashboards/widgets.ex:38
 #, elixir-autogen, elixir-format
 msgid "Label"
 msgstr "Label"
@@ -325,12 +324,12 @@ msgstr "Layout settings"
 msgid "Layout type"
 msgstr "Layout type"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:44
+#: lib/phoenix_kit_dashboards/widgets.ex:69
 #, elixir-autogen, elixir-format
 msgid "Module"
 msgstr "Module"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:40
+#: lib/phoenix_kit_dashboards/widgets.ex:65
 #: lib/phoenix_kit_dashboards/widgets/module_stats_widget.ex:147
 #, elixir-autogen, elixir-format
 msgid "Module stats"
@@ -362,12 +361,12 @@ msgstr "No dashboards yet."
 msgid "No stats — pick a module in this widget's settings."
 msgstr "No stats — pick a module in this widget's settings."
 
-#: lib/phoenix_kit_dashboards/widgets.ex:33
+#: lib/phoenix_kit_dashboards/widgets.ex:35
 #, elixir-autogen, elixir-format
 msgid "Normal"
 msgstr "Normal"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:24
+#: lib/phoenix_kit_dashboards/widgets.ex:26
 #, elixir-autogen, elixir-format
 msgid "Note"
 msgstr "Note"
@@ -466,12 +465,12 @@ msgstr "Shared"
 msgid "Show grid"
 msgstr "Show grid"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:41
+#: lib/phoenix_kit_dashboards/widgets.ex:66
 #, elixir-autogen, elixir-format
 msgid "Show the config/stats map any PhoenixKit module exposes via get_config/0."
 msgstr "Show the config/stats map any PhoenixKit module exposes via get_config/0."
 
-#: lib/phoenix_kit_dashboards/widgets.ex:38
+#: lib/phoenix_kit_dashboards/widgets.ex:40
 #, elixir-autogen, elixir-format
 msgid "Show timezone"
 msgstr "Show timezone"
@@ -511,12 +510,12 @@ msgstr "This dashboard was just edited elsewhere — please try again."
 msgid "This widget is not available to you."
 msgstr "This widget is not available to you."
 
-#: lib/phoenix_kit_dashboards/widgets.ex:39
+#: lib/phoenix_kit_dashboards/widgets.ex:41
 #, elixir-autogen, elixir-format
 msgid "Time format"
 msgstr "Time format"
 
-#: lib/phoenix_kit_dashboards/widgets.ex:37
+#: lib/phoenix_kit_dashboards/widgets.ex:39
 #, elixir-autogen, elixir-format
 msgid "Timezone"
 msgstr "Timezone"
@@ -532,7 +531,7 @@ msgid "Tip: drag the widget by its grip to any cell; drag the bottom-right corne
 msgstr "Tip: drag the widget by its grip to any cell; drag the bottom-right corner to resize."
 
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:296
-#: lib/phoenix_kit_dashboards/widgets.ex:26
+#: lib/phoenix_kit_dashboards/widgets.ex:28
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Title"
@@ -1080,17 +1079,17 @@ msgstr ""
 msgid "drop a widget anywhere; the others make room"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/widgets.ex:32
+#: lib/phoenix_kit_dashboards/widgets.ex:34
 #, elixir-autogen, elixir-format
 msgid "12-hour"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/widgets.ex:31
+#: lib/phoenix_kit_dashboards/widgets.ex:33
 #, elixir-autogen, elixir-format
 msgid "24-hour"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:134
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "All 14 →"
 msgstr ""
@@ -1110,7 +1109,7 @@ msgstr ""
 msgid "Auckland"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/widgets.ex:30
+#: lib/phoenix_kit_dashboards/widgets.ex:32
 #, elixir-autogen, elixir-format
 msgid "Automatic"
 msgstr ""
@@ -1135,7 +1134,7 @@ msgstr ""
 msgid "Chicago"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:88
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr ""
@@ -1155,17 +1154,17 @@ msgstr ""
 msgid "Europe"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:76
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Every widget component and every widget made from them, at fixed box sizes. A widget is done when it reads well in every box, in both themes."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/zones.ex:133
+#: lib/phoenix_kit_dashboards/zones.ex:159
 #, elixir-autogen, elixir-format
 msgid "Fixed offset (no daylight saving)"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:125
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:196
 #, elixir-autogen, elixir-format
 msgid "Frame states"
 msgstr ""
@@ -1195,7 +1194,7 @@ msgstr ""
 msgid "Kyiv"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:88
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr ""
@@ -1205,12 +1204,12 @@ msgstr ""
 msgid "Lisbon"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/components.ex:115
+#: lib/phoenix_kit_dashboards/components.ex:118
 #, elixir-autogen, elixir-format
 msgid "Loading…"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/zones.ex:129
+#: lib/phoenix_kit_dashboards/zones.ex:155
 #, elixir-autogen, elixir-format
 msgid "Local (viewer's time)"
 msgstr ""
@@ -1250,12 +1249,12 @@ msgstr ""
 msgid "New York"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/components.ex:116
+#: lib/phoenix_kit_dashboards/components.ex:119
 #, elixir-autogen, elixir-format
 msgid "Nothing to show yet."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:132
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Orders"
 msgstr ""
@@ -1305,17 +1304,17 @@ msgstr ""
 msgid "Tallinn"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/widgets.ex:29
+#: lib/phoenix_kit_dashboards/widgets.ex:31
 #, elixir-autogen, elixir-format
 msgid "The time in any city or the viewer's own — normal, digital or analog."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:133
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "The widget's own body."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/components.ex:118
+#: lib/phoenix_kit_dashboards/components.ex:121
 #, elixir-autogen, elixir-format
 msgid "This couldn't be loaded."
 msgstr ""
@@ -1341,17 +1340,161 @@ msgid "Warsaw"
 msgstr ""
 
 #: lib/phoenix_kit_dashboards.ex:356
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:50
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "Widget kit"
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/components.ex:117
+#: lib/phoenix_kit_dashboards/components.ex:120
 #, elixir-autogen, elixir-format
 msgid "You don't have access to this."
 msgstr ""
 
-#: lib/phoenix_kit_dashboards/web/kit_live.ex:58
+#: lib/phoenix_kit_dashboards/web/kit_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to open the widget kit."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/components.ex:327
+#, elixir-autogen, elixir-format
+msgid "%{count} day"
+msgid_plural "%{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:44
+#, elixir-autogen, elixir-format
+msgid "Always"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:62
+#, elixir-autogen, elixir-format
+msgid "Count the time since"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:58
+#: lib/phoenix_kit_dashboards/widgets/countdown_widget.ex:79
+#, elixir-autogen, elixir-format
+msgid "Countdown"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:60
+#, elixir-autogen, elixir-format
+msgid "Date and time"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/countdown_widget.ex:54
+#, elixir-autogen, elixir-format
+msgid "It's time!"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:64
+#, elixir-autogen, elixir-format
+msgid "Message"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:45
+#, elixir-autogen, elixir-format
+msgid "Never"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:47
+#, elixir-autogen, elixir-format
+msgid "Numbers on the dial"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/world_clock_widget.ex:85
+#, elixir-autogen, elixir-format
+msgid "Pick places in the widget's settings."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:52
+#, elixir-autogen, elixir-format
+msgid "Place 1"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:53
+#, elixir-autogen, elixir-format
+msgid "Place 2"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:54
+#, elixir-autogen, elixir-format
+msgid "Place 3"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:55
+#, elixir-autogen, elixir-format
+msgid "Place 4"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:56
+#, elixir-autogen, elixir-format
+msgid "Place 5"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:57
+#, elixir-autogen, elixir-format
+msgid "Place 6"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:42
+#, elixir-autogen, elixir-format
+msgid "Seconds"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/countdown_widget.ex:68
+#, elixir-autogen, elixir-format
+msgid "Set the date and time in the widget's settings."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:49
+#, elixir-autogen, elixir-format
+msgid "Several places at once: the time there, the day, and how far ahead or behind they are."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:63
+#, elixir-autogen, elixir-format
+msgid "Show a message"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:46
+#, elixir-autogen, elixir-format
+msgid "Show the date"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:59
+#, elixir-autogen, elixir-format
+msgid "The time left until a moment, then the time since or a message."
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/countdown_widget.ex:83
+#, elixir-autogen, elixir-format
+msgid "Time left"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/countdown_widget.ex:84
+#, elixir-autogen, elixir-format
+msgid "Time since"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:61
+#, elixir-autogen, elixir-format
+msgid "When it is reached"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:43
+#, elixir-autogen, elixir-format
+msgid "When there is room"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets.ex:48
+#: lib/phoenix_kit_dashboards/widgets/world_clock_widget.ex:91
+#, elixir-autogen, elixir-format
+msgid "World clock"
+msgstr ""
+
+#: lib/phoenix_kit_dashboards/widgets/world_clock_widget.ex:55
+#, elixir-autogen, elixir-format
+msgid "Your time"
 msgstr ""

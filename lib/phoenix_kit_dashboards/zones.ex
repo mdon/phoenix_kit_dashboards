@@ -118,6 +118,32 @@ defmodule PhoenixKitDashboards.Zones do
   def city(_zone), do: nil
 
   @doc """
+  What to call a resolved zone, in the current language: a curated city by
+  its translated name, any other IANA zone by its last part
+  (`"Pacific/Chatham"` is "Chatham"), `"UTC"`, a fixed offset as `"UTC+2"`;
+  nil for the viewer's own time.
+  """
+  @spec display_name(t()) :: String.t() | nil
+  def display_name(:local), do: nil
+  def display_name({:iana, "UTC"}), do: "UTC"
+
+  def display_name({:offset, m}) do
+    sign = if m < 0, do: "-", else: "+"
+    a = abs(m)
+    min = rem(a, 60)
+
+    "UTC#{sign}#{div(a, 60)}" <>
+      if(min > 0, do: ":#{String.pad_leading("#{min}", 2, "0")}", else: "")
+  end
+
+  def display_name({:iana, name} = zone) do
+    case city(zone) do
+      nil -> name |> String.split("/") |> List.last() |> String.replace("_", " ")
+      city -> Gettext.gettext(PhoenixKitDashboards.Gettext, city)
+    end
+  end
+
+  @doc """
   The settings select's options, grouped: the viewer's own time and UTC first,
   the cities by region, then the fixed offsets clocks stored before city zones
   existed (kept so such a clock's setting still shows what it is). Labels are

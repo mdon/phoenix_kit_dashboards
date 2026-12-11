@@ -90,4 +90,19 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidgetTest do
   test "the timezone options are the zones' (own time and UTC first)" do
     assert [{_, "local"}, {"UTC", "UTC"} | _] = ClockWidget.timezone_options()
   end
+
+  test "the seconds, date and dial-number options" do
+    html = render_clock(settings: %{"seconds" => "always", "show_date" => "false"})
+    assert html =~ "pk-clock--sec-always"
+    assert html =~ "pk-clock--no-date"
+
+    assert render_clock(settings: %{"seconds" => "never"}) =~ "pk-clock--sec-never"
+    refute render_clock(settings: %{"seconds" => "junk"}) =~ "pk-clock--sec-"
+    refute render_clock([]) =~ "pk-clock--no-date"
+
+    numbered = render_clock(view: "analog", settings: %{"numbers" => true})
+    assert numbered =~ "pk-clock-face--numbers"
+    assert length(Regex.scan(~r/class="pk-numeral"/, numbered)) == 12
+    refute render_clock(view: "analog") =~ "pk-numeral"
+  end
 end

@@ -86,4 +86,37 @@ defmodule PhoenixKitDashboards.ComponentsTest do
     assert Components.offset_label(120) == "GMT+2"
     assert Components.offset_label(-570) == "GMT-9:30"
   end
+
+  test "a fixed instant travels to the browser: a DateTime as data-at, a wall time as data-at-wall" do
+    at = ~U[2026-12-24 16:00:00Z]
+    html = live_time(%{format: :relative, at: at})
+    assert html =~ ~s(data-at="2026-12-24T16:00:00Z")
+    refute html =~ "data-at-wall"
+
+    wall = live_time(%{format: :datetime, zone: "UTC+2", at_wall: "2026-12-24T18:00"})
+    assert wall =~ ~s(data-at-wall="2026-12-24T18:00")
+    # The server's paint is that instant on the zone's wall clock.
+    assert wall =~ "Thu 24 December, 18:00"
+  end
+
+  test "a countdown marks itself past, and the viewer-relative formats paint nothing" do
+    past = DateTime.add(DateTime.utc_now(), -90)
+    assert live_time(%{format: :countdown, at: past}) =~ "data-past"
+
+    refute live_time(%{format: :countdown, at: DateTime.add(DateTime.utc_now(), 90)}) =~
+             "data-past"
+
+    assert live_time(%{format: :day_rel, zone: "Asia/Tokyo"}) =~ ~r/<time[^>]*><\/time>/
+    assert live_time(%{format: :offset_diff, zone: "Asia/Tokyo"}) =~ ~r/<time[^>]*><\/time>/
+  end
+
+  test "wall times: only YYYY-MM-DDTHH:MM[:SS]" do
+    assert Components.parse_wall("2026-12-24T18:00") == ~N[2026-12-24 18:00:00]
+    assert Components.parse_wall("2026-12-24T18:00:30") == ~N[2026-12-24 18:00:30]
+    assert Components.parse_wall("2026-12-24") == nil
+    assert Components.parse_wall("2026-13-24T18:00") == nil
+    assert Components.instant(nil, "2026-12-24T18:00", {:offset, 120}) == ~U[2026-12-24 16:00:00Z]
+    assert Components.instant(nil, "2026-12-24T18:00", {:iana, "UTC"}) == ~U[2026-12-24 18:00:00Z]
+    assert Components.instant(nil, nil, :local) == nil
+  end
 end

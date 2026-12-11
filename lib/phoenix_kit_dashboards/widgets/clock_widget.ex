@@ -29,7 +29,9 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
 
   `label` (empty: the city's name, "UTC" or the offset; nothing for the
   viewer's own time), `timezone`, `show_timezone` (the live offset, "GMT+2"),
-  `format` (`"auto"` follows the viewer's language, or `"24h"` / `"12h"`).
+  `format` (`"auto"` follows the viewer's language, or `"24h"` / `"12h"`),
+  `seconds` (`"auto"` by size, `"always"`, `"never"`), `show_date` (default
+  on), `numbers` (1–12 on the analog dial).
   """
   use Phoenix.LiveComponent
   use Gettext, backend: PhoenixKitDashboards.Gettext
@@ -44,11 +46,12 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
 
   @impl true
   def update(assigns, socket) do
-    settings = assigns[:settings] || %{}
+    settings = if is_map(assigns[:settings]), do: assigns[:settings], else: %{}
     zone_value = string(settings["timezone"], "local")
     zone = Zones.resolve(zone_value)
     hour_cycle = string(settings["format"], "auto")
     show_tz = settings["show_timezone"] in [true, "true"]
+    seconds = string(settings["seconds"], "auto")
 
     {:ok,
      assign(socket,
@@ -59,7 +62,9 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
        hour_cycle: hour_cycle,
        label: label(string(settings["label"], ""), zone, show_tz),
        show_tz: show_tz,
-       snap: snapshot(zone)
+       seconds: if(seconds in ["auto", "always", "never"], do: seconds, else: "auto"),
+       show_date: settings["show_date"] not in [false, "false"],
+       numbers: settings["numbers"] in [true, "true"]
      )}
   end
 
@@ -75,25 +80,10 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
   defp label("", zone, show_tz), do: default_label(zone, show_tz)
   defp label(label, _zone, _show_tz), do: label
 
-  defp default_label(:local, _show_tz), do: nil
+  # UTC or a fixed offset needs no name when the offset line already says it.
   defp default_label({:iana, "UTC"}, true), do: nil
-  defp default_label({:iana, "UTC"}, false), do: "UTC"
   defp default_label({:offset, _m}, true), do: nil
-  defp default_label({:offset, m}, false), do: utc_label(m)
-
-  # A curated city by its translated name; any other zone by its own last
-  # part ("Pacific/Chatham" is "Chatham"), so a configured zone is never
-  # mistaken for the viewer's own time.
-  defp default_label({:iana, name} = zone, _show_tz) do
-    case Zones.city(zone) do
-      nil -> name |> String.split("/") |> List.last() |> String.replace("_", " ")
-      city -> Gettext.gettext(PhoenixKitDashboards.Gettext, city)
-    end
-  end
-
-  # "UTC+2" as stored, rebuilt from the minutes (the stored text could be
-  # "UTC+02:00").
-  defp utc_label(m), do: String.replace(offset_label(m), "GMT", "UTC")
+  defp default_label(zone, _show_tz), do: Zones.display_name(zone)
 
   @impl true
   def render(assigns) do
@@ -101,11 +91,17 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
     <div class="card bg-base-100 h-full overflow-hidden">
       <.frame id={@id <> "-frame"}>
         <div
-          class={["pk-clock", "pk-clock--#{@view}", @label && "pk-clock--labelled"]}
+          class={[
+            "pk-clock",
+            "pk-clock--#{@view}",
+            @label && "pk-clock--labelled",
+            @seconds != "auto" && "pk-clock--sec-#{@seconds}",
+            !@show_date && "pk-clock--no-date"
+          ]}
           role="group"
           aria-label={@label || gettext("Clock")}
         >
-          <.face :if={@view == "analog"} id={@id <> "-face"} zone={@zone_value} snap={@snap} />
+          <.dial :if={@view == "analog"} id={@id <> "-face"} zone={@zone_value} numbers={@numbers} />
           <div class="pk-clock-text">
             <div :if={@label} class="pk-clock-label">{@label}</div>
             <div class="pk-clock-digits">
@@ -128,56 +124,4 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
     </div>
     """
   end
-
-  # The dial. The hands turn by CSS animation from the phase the server writes
-  # (`--pk-h/m/s`: seconds into the half-day, hour, minute), so a re-render or
-  # a page without JavaScript still shows the right time and keeps moving; the
-  # `DashboardClockFace` hook re-phases them from the browser's clock in the
-  # clock's zone on connect, on waking and at daylight-saving changes.
-  attr(:id, :string, required: true)
-  attr(:zone, :string, required: true)
-  attr(:snap, :map, required: true)
-
-  defp face(assigns) do
-    w = assigns.snap.wall
-    s = w.second + elem(w.microsecond, 0) / 1_000_000
-
-    assigns =
-      assign(assigns,
-        resolved: Zones.resolve(assigns.zone),
-        phase:
-          "--pk-h: #{Float.round(rem(w.hour, 12) * 3600 + w.minute * 60 + s, 3)}; " <>
-            "--pk-m: #{Float.round(w.minute * 60 + s, 3)}; --pk-s: #{Float.round(s, 3)};",
-        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0})
-      )
-
-    ~H"""
-    <div
-      id={@id}
-      class="pk-clock-face"
-      phx-hook="DashboardClockFace"
-      data-zone={face_zone(@resolved)}
-      data-offset={face_offset(@resolved)}
-      style={@phase}
-      aria-hidden="true"
-    >
-      <span
-        :for={{deg, major, cardinal} <- @ticks}
-        class={["pk-tick", major && "pk-tick--major", cardinal && "pk-tick--card"]}
-        style={"transform: rotate(#{deg}deg)"}
-      ></span>
-      <span class="pk-hand pk-hand--h"></span>
-      <span class="pk-hand pk-hand--m"></span>
-      <span class="pk-hand pk-hand--s"></span>
-      <span class="pk-face-hub"></span>
-    </div>
-    """
-  end
-
-  defp face_zone(:local), do: "local"
-  defp face_zone({:iana, name}), do: name
-  defp face_zone({:offset, _m}), do: "offset"
-
-  defp face_offset({:offset, m}), do: m
-  defp face_offset(_zone), do: nil
 end
