@@ -48,6 +48,7 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
     zone_value = string(settings["timezone"], "local")
     zone = Zones.resolve(zone_value)
     hour_cycle = string(settings["format"], "auto")
+    show_tz = settings["show_timezone"] in [true, "true"]
 
     {:ok,
      assign(socket,
@@ -56,8 +57,8 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
        zone_value: zone_value,
        zone: zone,
        hour_cycle: hour_cycle,
-       label: label(string(settings["label"], ""), zone),
-       show_tz: settings["show_timezone"] in [true, "true"],
+       label: label(string(settings["label"], ""), zone, show_tz),
+       show_tz: show_tz,
        snap: snapshot(zone)
      )}
   end
@@ -69,17 +70,23 @@ defmodule PhoenixKitDashboards.Widgets.ClockWidget do
   defp string(_v, default), do: default
 
   # An explicit label wins; otherwise the place the clock shows. The viewer's
-  # own time needs no name on their own screen.
-  defp label("", zone), do: default_label(zone)
-  defp label(label, _zone), do: label
+  # own time needs no name on their own screen, and UTC or a fixed offset
+  # needs none when the offset line already says it ("UTC+2" over "GMT+2").
+  defp label("", zone, show_tz), do: default_label(zone, show_tz)
+  defp label(label, _zone, _show_tz), do: label
 
-  defp default_label(:local), do: nil
-  defp default_label({:iana, "UTC"}), do: "UTC"
-  defp default_label({:offset, m}), do: utc_label(m)
+  defp default_label(:local, _show_tz), do: nil
+  defp default_label({:iana, "UTC"}, true), do: nil
+  defp default_label({:iana, "UTC"}, false), do: "UTC"
+  defp default_label({:offset, _m}, true), do: nil
+  defp default_label({:offset, m}, false), do: utc_label(m)
 
-  defp default_label({:iana, _name} = zone) do
+  # A curated city by its translated name; any other zone by its own last
+  # part ("Pacific/Chatham" is "Chatham"), so a configured zone is never
+  # mistaken for the viewer's own time.
+  defp default_label({:iana, name} = zone, _show_tz) do
     case Zones.city(zone) do
-      nil -> nil
+      nil -> name |> String.split("/") |> List.last() |> String.replace("_", " ")
       city -> Gettext.gettext(PhoenixKitDashboards.Gettext, city)
     end
   end

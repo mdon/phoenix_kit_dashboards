@@ -28,7 +28,9 @@ defmodule PhoenixKitDashboards.Web.KitLive do
     {"large", 360, 210},
     {"wide", 560, 170},
     {"tall", 200, 300},
-    {"wall", 640, 400}
+    {"wall", 640, 400},
+    {"narrow", 72, 200},
+    {"strip", 400, 65}
   ]
 
   @clocks [

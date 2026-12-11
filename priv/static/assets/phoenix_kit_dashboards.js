@@ -199,7 +199,13 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       try {
         fmt = new Intl.DateTimeFormat(locale || undefined, o);
       } catch (e2) {
-        fmt = new Intl.DateTimeFormat(undefined, o);
+        // An option this engine does not know (Safari before 15.4 has no
+        // timeZoneName "shortOffset"): no formatter; the caller does without.
+        try {
+          fmt = new Intl.DateTimeFormat(undefined, o);
+        } catch (e3) {
+          fmt = null;
+        }
       }
       fallback = true;
     }
@@ -231,21 +237,31 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     var t = ltFormatter(locale, timeOpts);
     var parts = t.fmt.formatToParts(at);
 
-    var hour = "";
-    var minute = "";
-    var second = "";
+    // The locale's own pattern, kept: hours … minutes is `hm`, what follows
+    // up to (and after) the seconds is `sec` — "18 h 30" + " min 45 s" in
+    // fr-CA, "18:30" + ":45" in most. A day period stays apart, and some
+    // languages (ko, zh) put it FIRST.
+    var hm = "";
+    var sec = "";
     var period = "";
-    var sep1 = ":";
-    var sep2 = ":";
-    var seen = [];
-    parts.forEach(function (p) {
-      if (p.type === "hour") hour = p.value;
-      else if (p.type === "minute") minute = p.value;
-      else if (p.type === "second") second = p.value;
-      else if (p.type === "dayPeriod") period = p.value;
-      else if (p.type === "literal" && seen.length === 1) sep1 = p.value;
-      else if (p.type === "literal" && seen.length === 2) sep2 = p.value;
-      if (p.type === "hour" || p.type === "minute" || p.type === "second") seen.push(p.type);
+    var periodFirst = false;
+    var stage = 0; // 0 before the hour, 1 hours…minutes, 2 after the minutes
+    parts.forEach(function (p, i) {
+      var next = parts[i + 1];
+      if (p.type === "dayPeriod") {
+        period = p.value;
+        if (stage === 0) periodFirst = true;
+        return;
+      }
+      if (p.type === "literal" && next && next.type === "dayPeriod") return;
+      if (p.type === "literal" && stage === 0) return;
+      if (p.type === "hour") stage = 1;
+      if (stage === 1) {
+        hm += p.value;
+        if (p.type === "minute") stage = 2;
+      } else if (stage === 2) {
+        sec += p.value;
+      }
     });
 
     var short = ltFormatter(locale, Object.assign({ day: "numeric", month: "short" }, base));
@@ -254,23 +270,25 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       Object.assign({ weekday: "long", day: "numeric", month: "long" }, base)
     );
 
-    var offset;
+    var offset = "";
     if (fixed) {
       offset = ltOffsetLabel(zone.offset);
     } else {
-      var z = ltFormatter(locale, Object.assign({ timeZoneName: "shortOffset" }, base));
-      offset = "";
       try {
-        z.fmt.formatToParts(at).forEach(function (p) {
-          if (p.type === "timeZoneName") offset = p.value;
-        });
+        var z = ltFormatter(locale, Object.assign({ timeZoneName: "shortOffset" }, base));
+        if (z.fmt) {
+          z.fmt.formatToParts(at).forEach(function (p) {
+            if (p.type === "timeZoneName") offset = p.value;
+          });
+        }
       } catch (_e) {}
     }
 
     return {
-      hm: hour + sep1.trim() + minute,
-      sec: sep2.trim() + second,
+      hm: hm.trim(),
+      sec: sec.replace(/\s+$/, ""),
       period: period,
+      periodFirst: periodFirst,
       dateShort: short.fmt.format(at),
       dateLong: long.fmt.format(at),
       offset: offset,
@@ -1760,7 +1778,10 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       if (hm.textContent !== p.hm) hm.textContent = p.hm;
       if (sec.textContent !== p.sec) sec.textContent = p.sec;
       if (period) {
-        var text = p.period ? " " + p.period : "";
+        // Where the language puts it: before the time (ko, zh) or after.
+        if (p.periodFirst && t.firstChild !== period) t.insertBefore(period, hm);
+        if (!p.periodFirst && t.lastChild !== period) t.appendChild(period);
+        var text = p.period ? (p.periodFirst ? p.period + " " : " " + p.period) : "";
         if (period.textContent !== text) period.textContent = text;
         period.hidden = !p.period;
       }

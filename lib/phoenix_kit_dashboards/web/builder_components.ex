@@ -1282,7 +1282,8 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   end
 
   def settings_field(%{field: %{type: :select}} = assigns) do
-    assigns = assign(assigns, :options, translate_options(assigns.field[:options] || []))
+    options = translate_options(assigns.field[:options] || [])
+    assigns = assign(assigns, :options, keep_stored(options, assigns.value))
 
     ~H"""
     <.select
@@ -1309,6 +1310,24 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   # render (the catalog is built once, in no one's language). `{group,
   # [options]}` is an option group (Phoenix's options_for_select), its name
   # translated too; a plain string is both label and value, left as it is.
+  # A stored value the list no longer offers (a clock's "UTC+5:30", a zone
+  # outside the city list) is offered as itself, first. A <select> always
+  # submits, so without it the browser shows and saves the first option and
+  # one unrelated edit silently rewrites the stored value.
+  defp keep_stored(options, value) when is_binary(value) and value != "" do
+    if value in option_values(options), do: options, else: [{value, value} | options]
+  end
+
+  defp keep_stored(options, _value), do: options
+
+  defp option_values(options) do
+    Enum.flat_map(options, fn
+      {_group, list} when is_list(list) -> option_values(list)
+      {_label, value} -> [to_string(value)]
+      value -> [to_string(value)]
+    end)
+  end
+
   defp translate_options(options) do
     Enum.map(options, fn
       {group, list} when is_list(list) -> {translate_catalog(group), translate_options(list)}

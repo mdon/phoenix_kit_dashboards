@@ -594,6 +594,27 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
   end
 
   describe "settings modal" do
+    test "a stored value the select does not list is kept, not replaced by the first option",
+         %{conn: conn} do
+      {conn, user} = sign_in(conn)
+      dashboard = fixture_dashboard(user.uuid)
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
+      [%{"id" => id}] = dashboard.layout
+
+      {:ok, _} =
+        Dashboards.update_widget_settings(dashboard, id, %{"timezone" => "UTC+5:30"})
+
+      {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
+
+      html =
+        view
+        |> element("button[phx-click='open_settings'][phx-value-id='#{id}']")
+        |> render_click()
+
+      assert html =~
+               ~r/<option selected[^>]*value="UTC\+5:30"|<option[^>]*value="UTC\+5:30"[^>]*selected/
+    end
+
     test "opens and saves settings + view through the UI", %{conn: conn} do
       {conn, user} = sign_in(conn)
       dashboard = fixture_dashboard(user.uuid)
