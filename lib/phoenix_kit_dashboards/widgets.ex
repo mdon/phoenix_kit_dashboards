@@ -26,7 +26,10 @@ defmodule PhoenixKitDashboards.Widgets do
       gettext_noop("Title"),
       gettext_noop("Body"),
       gettext_noop("Clock"),
-      gettext_noop("Current time — normal, digital or analog, with a per-clock timezone."),
+      gettext_noop("The time in any city or the viewer's own — normal, digital or analog."),
+      gettext_noop("Automatic"),
+      gettext_noop("24-hour"),
+      gettext_noop("12-hour"),
       gettext_noop("Normal"),
       gettext_noop("Digital"),
       gettext_noop("Analog"),
@@ -64,18 +67,18 @@ defmodule PhoenixKitDashboards.Widgets do
       %{
         key: "core.clock",
         name: "Clock",
-        description: "Current time — normal, digital or analog, with a per-clock timezone.",
+        description: "The time in any city or the viewer's own — normal, digital or analog.",
         icon: "hero-clock",
         component: ClockWidget,
         default_size: %{w: 12, h: 8},
         min_size: %{w: 8, h: 4},
-        # Ticks live — the host re-renders it every second.
-        refresh_interval: 1000,
-        # Each view carries its own minimum: the analog face needs a squarer
-        # box than a line of digits (the per-view min_size API demo).
+        # No refresh_interval: the BROWSER keeps the time (live_time/1 and the
+        # clock-face hook), so the server sends nothing while it ticks.
         views: [
           %{key: "normal", name: "Normal", min_size: %{w: 8, h: 4}},
           %{key: "digital", name: "Digital", min_size: %{w: 12, h: 4}},
+          # A dial needs a squarer box (a box too small for one shows the
+          # digits instead).
           %{key: "analog", name: "Analog", min_size: %{w: 8, h: 8}}
         ],
         category: "Built-in",
@@ -86,15 +89,15 @@ defmodule PhoenixKitDashboards.Widgets do
             type: :select,
             label: "Timezone",
             options: ClockWidget.timezone_options(),
-            default: "UTC"
+            default: "local"
           },
-          %{key: "show_timezone", type: :boolean, label: "Show timezone", default: true},
+          %{key: "show_timezone", type: :boolean, label: "Show timezone", default: false},
           %{
             key: "format",
             type: :select,
             label: "Time format",
-            options: ["24h", "12h"],
-            default: "24h"
+            options: [{"Automatic", "auto"}, {"24-hour", "24h"}, {"12-hour", "12h"}],
+            default: "auto"
           }
         ]
       },

@@ -127,7 +127,7 @@ Repo-local aliases:
   `PhoenixKitDashboardsHooks`): `DashboardGridDrag`, `DashboardCatalogDrag`,
   `DashboardFreeDrag`, `DashboardResize`, `DashboardGridFit`,
   `DashboardFreeFit`, `DashboardFitScreen`, `DashboardFullscreen`,
-  `DashboardVisibility`. They are **enhancement only** — both dashboard types
+  `DashboardVisibility`, `DashboardLiveTime`, `DashboardClockFace`. They are **enhancement only** — both dashboard types
   render and stay fully operable without JavaScript through the Settings
   modal's size / Column-Row / X-Y inputs, and nothing uses
   `phx-update="ignore"`. Never register a hook from an inline `<script>`:
@@ -352,6 +352,59 @@ widget re-authorizes the record against `scope`.
 the other direction: it offers `phoenix_kit_projects` a read-only **Dashboard**
 tab (`Web.ProjectDashboardLive`) rendering one linked shared dashboard, picked
 via `config_schema` from `project_dashboard_options/0`.
+
+### Widget components (the method, 2026-12-11)
+
+The boss: widgets are made from **components refined once and reused**, not
+each widget inventing its own card, sizing and states — so improving a part
+improves every widget using it. They live here (`PhoenixKitDashboards.Components`)
+until something outside dashboards needs them. The clock is the first widget
+made this way and the worked example.
+
+- **`frame/1`** — the card: optional `label` / `icon` row, the body, an
+  optional `:footer` link, and `state` (`:ok`, `:loading`, `:empty`,
+  `:denied`, `:error`, worded by `state_message`). Its body is a **size
+  container named `pkw`**.
+- **`live_time/1`** — a time the browser keeps current (`DashboardLiveTime`):
+  `format` `:time` / `:date_short` / `:date_long` / `:offset`, `zone` (a
+  stored value, `PhoenixKitDashboards.Zones`), `hour_cycle` (`"auto"`,
+  `"24h"`, `"12h"`). The server renders a snapshot; the `<time>` is
+  `phx-update="ignore"` so a re-render never overwrites the ticking text. No
+  server refresh tick for anything that is just "the time".
+- **`kit_styles/1`** — the components' CSS, once per board (grid and pixel
+  modes render it). Container queries and keyframes need real CSS; the tag
+  carries the page's nonce.
+- **`PhoenixKitDashboards.Zones`** — what a stored zone means: `"local"` (the
+  viewer's own, the default), `"UTC"`, any IANA name, legacy fixed offsets
+  (`"UTC+2"`, no daylight saving, kept and still offered). The BROWSER
+  resolves zones (Intl carries the IANA database), so city zones work without
+  a server time zone database. Unreadable values are `"local"`.
+
+**How a widget is built:**
+
+1. Data in `update/2`; markup from components. Render **every level of
+   detail** and let `@container pkw (min-width: …) and (min-height: …)` rules
+   reveal it by the box's REAL size — never server arithmetic on `size.w`
+   (a column's width changes with the screen). `size.h` rows are exact (25px)
+   if a widget needs it.
+2. Type grows with the box (`cqh` / `cqw`) between a readable floor and a
+   ceiling; detail appears and disappears at breakpoints, the text never
+   shrinks below the floor.
+3. Theme colours only (`var(--color-base-content)` and mixes,
+   `--color-primary`): light and dark both work with nothing extra.
+4. **The bar:** it reads well in every box on the kit page
+   (`dashboards/kit`, `Web.KitLive`: tiny 96×56 to wall 640×400, light and
+   dark), on a board, and in the phone's one column. Add the widget to the
+   kit page; take before/after screenshots there.
+5. Its own CSS goes in `kit_styles/1` (one place), its JS in the bundle with
+   pure functions exported for `test/js/` (the clock's `ltParts` /
+   `faceVars`).
+
+The clock: three views (normal, digital, analog), detail tiers (time →
+label → seconds → short date → long date with weekday), an analog dial whose
+hands turn by CSS animation from a phase the server writes (`--pk-h/m/s`),
+re-phased by `DashboardClockFace` on connect, on waking and at a daylight
+saving change; a box too small for a dial shows the digits.
 
 ### Slot + placement contracts
 

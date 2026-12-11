@@ -1,247 +1,176 @@
 defmodule PhoenixKitDashboards.Widgets.ClockWidget do
   @moduledoc """
-  Built-in "Clock" widget — the current time, ticking live, in one of three
-  views, with a per-instance timezone.
+  Built-in "Clock" widget — the first widget made the components way
+  (`PhoenixKitDashboards.Components`; the boss, 2026-12-11: refine one widget
+  until it looks good, reusing parts other widgets will share).
 
-  This is the worked example for the richer parts of the widget contract:
+  ## Views
 
-    * **Views with per-view minimums** — `"normal"` (time + date, 8×4),
-      `"digital"` (large LCD-style digits, 12×4) and `"analog"` (an SVG face,
-      8×8 — the squarer floor a round face needs) each declare their own
-      `min_size` in lattice units. Resize limits, the settings modal, and view
-      switching all honour the selected view's floor.
-    * **Per-instance settings** — every placed clock has its own `"timezone"`
-      and a `"show_timezone"` toggle (hide the label when a single local clock
-      doesn't need it), so one dashboard can carry a world-clock row.
-    * **Live refresh** — the catalog entry declares `refresh_interval: 1000`;
-      the host `send_update/2`s the component every second and `update/2`
-      re-reads the time.
+    * `"normal"` — the time in the board's sans, with the date under it.
+    * `"digital"` — the same in a monospace face, for a wall display.
+    * `"analog"` — a dial; on a wide box the digital time sits beside it.
 
-  ## Timezones
+  Each view renders every level of detail and the box's REAL size decides
+  what shows (`@container pkw` rules in `kit_styles/1`): a small clock is the
+  time alone, larger ones add the seconds, the label, a short and then a long
+  date. Type grows with the box but never below a readable floor.
 
-  `"UTC"` and fixed offsets (`"UTC+2"`, `"UTC-7"`, …) always work — the offset
-  is plain arithmetic, no timezone database needed. IANA city zones
-  (`"Europe/Tallinn"`, …) are offered only when the HOST app configured a real
-  time zone database (e.g. `tzdata` + `config :elixir, :time_zone_database`);
-  a stored city zone that can't be resolved degrades to UTC rather than
-  crashing the dashboard.
+  ## Time
+
+  The browser keeps the time (`live_time/1`, the `DashboardLiveTime` and
+  `DashboardClockFace` hooks) in the clock's zone and the viewer's language:
+  no server tick, a sweeping second hand, daylight saving handled by the
+  browser's own zone database. A new clock shows the viewer's own time
+  (`"local"`); a stored fixed offset (`"UTC+2"`, what clocks used before)
+  keeps working and says it has no daylight saving. See
+  `PhoenixKitDashboards.Zones`.
+
+  ## Settings
+
+  `label` (empty: the city's name, "UTC" or the offset; nothing for the
+  viewer's own time), `timezone`, `show_timezone` (the live offset, "GMT+2"),
+  `format` (`"auto"` follows the viewer's language, or `"24h"` / `"12h"`).
   """
   use Phoenix.LiveComponent
+  use Gettext, backend: PhoenixKitDashboards.Gettext
 
-  # Offered only when the host has a real time zone database configured.
-  @iana_zones ~w(
-    America/Los_Angeles America/Denver America/Chicago America/New_York
-    America/Sao_Paulo Europe/London Europe/Berlin Europe/Tallinn Europe/Moscow
-    Asia/Dubai Asia/Kolkata Asia/Shanghai Asia/Tokyo Australia/Sydney
-    Pacific/Auckland
-  )
+  import PhoenixKitDashboards.Components
 
-  @offset_re ~r/^UTC(?<sign>[+-])(?<h>\d{1,2})(?::(?<m>\d{2}))?$/
+  alias PhoenixKitDashboards.Zones
 
-  @doc """
-  The timezone choices for the settings select: UTC, IANA city zones when the
-  host has a timezone database (checked live, so adding `tzdata` to the host
-  lights them up after a registry refresh), and fixed UTC offsets — which are
-  always correct by construction (they claim an offset, not a place).
-  """
-  @spec timezone_options() :: [String.t()]
-  def timezone_options do
-    iana = if iana_available?(), do: @iana_zones, else: []
-    ["UTC"] ++ iana ++ offset_options()
-  end
-
-  @doc """
-  Resolve a timezone setting to `{now, zone_label}` — the shifted time plus the
-  label to show. Fixed offsets are pure arithmetic; IANA zones go through
-  `DateTime.shift_zone/2` and degrade to UTC when no database can resolve them.
-  """
-  @spec resolve_time(term()) :: {DateTime.t(), String.t()}
-  def resolve_time("UTC"), do: {DateTime.utc_now(), "UTC"}
-
-  def resolve_time(tz) when is_binary(tz) do
-    case Regex.named_captures(@offset_re, tz) do
-      %{"sign" => sign, "h" => h, "m" => m} ->
-        offset_time(tz, sign, String.to_integer(h), String.to_integer(blank_zero(m)))
-
-      nil ->
-        case DateTime.shift_zone(DateTime.utc_now(), tz) do
-          {:ok, shifted} -> {shifted, shifted.zone_abbr}
-          {:error, _} -> {DateTime.utc_now(), "UTC"}
-        end
-    end
-  end
-
-  def resolve_time(_), do: {DateTime.utc_now(), "UTC"}
-
-  # Real-world offsets only (UTC-12:00 … UTC+14:00, total) — a crafted or
-  # stale setting like "UTC+99:99" or the boundary-overshooting "UTC+14:59"
-  # degrades to UTC instead of rendering a time shifted past any real zone.
-  defp offset_time(tz, sign, hours, minutes) when minutes in 0..59 do
-    total = hours * 60 + minutes
-
-    if (sign == "+" and total <= 14 * 60) or (sign == "-" and total <= 12 * 60) do
-      secs = if(sign == "-", do: -1, else: 1) * total * 60
-      {DateTime.add(DateTime.utc_now(), secs, :second), tz}
-    else
-      {DateTime.utc_now(), "UTC"}
-    end
-  end
-
-  defp offset_time(_tz, _sign, _hours, _minutes), do: {DateTime.utc_now(), "UTC"}
+  @doc "The timezone choices for the settings select (`Zones.options/0`)."
+  @spec timezone_options() :: list()
+  def timezone_options, do: Zones.options()
 
   @impl true
   def update(assigns, socket) do
     settings = assigns[:settings] || %{}
-    {now, zone} = resolve_time(Map.get(settings, "timezone", "UTC"))
-    {digits, suffix} = format_time(now, Map.get(settings, "format", "24h"))
+    zone_value = string(settings["timezone"], "local")
+    zone = Zones.resolve(zone_value)
+    hour_cycle = string(settings["format"], "auto")
 
     {:ok,
-     socket
-     |> assign(:id, assigns.id)
-     |> assign(:label, to_string(Map.get(settings, "label") || ""))
-     |> assign(:show_tz, Map.get(settings, "show_timezone", true) in [true, "true"])
-     |> assign(:view, assigns[:view] || "normal")
-     |> assign(:zone, zone)
-     |> assign(:now, now)
-     |> assign(:digits, digits)
-     |> assign(:suffix, suffix)}
+     assign(socket,
+       id: assigns.id,
+       view: view(assigns[:view]),
+       zone_value: zone_value,
+       zone: zone,
+       hour_cycle: hour_cycle,
+       label: label(string(settings["label"], ""), zone),
+       show_tz: settings["show_timezone"] in [true, "true"],
+       snap: snapshot(zone)
+     )}
   end
 
-  # The time as {digits, suffix}: 24h has no suffix; 12h renders "hh:mm:ss"
-  # with a small AM/PM suffix (the analog face ignores the format — a dial is
-  # 12-hour by nature).
-  defp format_time(now, "12h"),
-    do: {Calendar.strftime(now, "%I:%M:%S"), Calendar.strftime(now, "%p")}
+  defp view(v) when v in ["normal", "digital", "analog"], do: v
+  defp view(_v), do: "normal"
 
-  defp format_time(now, _), do: {Calendar.strftime(now, "%H:%M:%S"), nil}
+  defp string(v, _default) when is_binary(v), do: String.trim(v)
+  defp string(_v, default), do: default
+
+  # An explicit label wins; otherwise the place the clock shows. The viewer's
+  # own time needs no name on their own screen.
+  defp label("", zone), do: default_label(zone)
+  defp label(label, _zone), do: label
+
+  defp default_label(:local), do: nil
+  defp default_label({:iana, "UTC"}), do: "UTC"
+  defp default_label({:offset, m}), do: utc_label(m)
+
+  defp default_label({:iana, _name} = zone) do
+    case Zones.city(zone) do
+      nil -> nil
+      city -> Gettext.gettext(PhoenixKitDashboards.Gettext, city)
+    end
+  end
+
+  # "UTC+2" as stored, rebuilt from the minutes (the stored text could be
+  # "UTC+02:00").
+  defp utc_label(m), do: String.replace(offset_label(m), "GMT", "UTC")
 
   @impl true
   def render(assigns) do
     ~H"""
-    <%!-- The body is a size container: type scales with the BOX via cq units,
-    so the clock always exactly fits — drag it bigger and the digits grow,
-    smaller and they shrink. Views are honored verbatim (user-chosen; size
-    never silently switches them). --%>
-    <div class="card bg-base-100 h-full overflow-hidden [container-type:size]">
-      <div class="card-body flex h-full min-h-0 flex-col items-center justify-center gap-[2cqmin] p-[4cqmin] text-center">
-        <span :if={@label != ""} class="text-[7cqmin] uppercase tracking-wide text-base-content/50">
-          {@label}
-        </span>
-
-        <.analog_face :if={@view == "analog"} now={@now} />
-
-        <span
-          :if={@view == "digital"}
-          class="rounded-lg bg-base-200 px-[5cqmin] py-[2cqmin] font-mono font-semibold tabular-nums tracking-wider text-[22cqmin] leading-none"
+    <div class="card bg-base-100 h-full overflow-hidden">
+      <.frame id={@id <> "-frame"}>
+        <div
+          class={["pk-clock", "pk-clock--#{@view}", @label && "pk-clock--labelled"]}
+          role="group"
+          aria-label={@label || gettext("Clock")}
         >
-          {@digits}<span :if={@suffix} class="ml-1 align-baseline text-[9cqmin] font-normal">{@suffix}</span>
-        </span>
-
-        <%= if @view not in ["analog", "digital"] do %>
-          <span class="font-mono text-[18cqmin] leading-none tabular-nums">
-            {@digits}<span :if={@suffix} class="ml-1 text-[8cqmin] font-normal text-base-content/60">{@suffix}</span>
-          </span>
-          <span class="text-[7cqmin] text-base-content/50">
-            {Calendar.strftime(@now, "%Y-%m-%d")}
-          </span>
-        <% end %>
-
-        <span :if={@show_tz} class="text-[7cqmin] text-base-content/50">{@zone}</span>
-      </div>
+          <.face :if={@view == "analog"} id={@id <> "-face"} zone={@zone_value} snap={@snap} />
+          <div class="pk-clock-text">
+            <div :if={@label} class="pk-clock-label">{@label}</div>
+            <div class="pk-clock-digits">
+              <.live_time id={@id <> "-time"} format={:time} zone={@zone_value} hour_cycle={@hour_cycle} />
+            </div>
+            <div class="pk-clock-meta">
+              <.live_time id={@id <> "-ds"} format={:date_short} zone={@zone_value} class="pk-clock-date-short" />
+              <.live_time id={@id <> "-dl"} format={:date_long} zone={@zone_value} class="pk-clock-date-long" />
+              <.live_time
+                :if={@show_tz}
+                id={@id <> "-tz"}
+                format={:offset}
+                zone={@zone_value}
+                class="pk-clock-zone"
+              />
+            </div>
+          </div>
+        </div>
+      </.frame>
     </div>
     """
   end
 
-  # The SVG face fills whatever box the instance has, letterboxed square by the
-  # viewBox — so "analog wants a square" is a soft preference the per-view
-  # min_size nudges toward, not a hard aspect lock the grid can't express
-  # (lattice cells are nominally square, but a per-axis stretch-fit can leave
-  # column and row strides slightly different).
-  attr(:now, DateTime, required: true)
+  # The dial. The hands turn by CSS animation from the phase the server writes
+  # (`--pk-h/m/s`: seconds into the half-day, hour, minute), so a re-render or
+  # a page without JavaScript still shows the right time and keeps moving; the
+  # `DashboardClockFace` hook re-phases them from the browser's clock in the
+  # clock's zone on connect, on waking and at daylight-saving changes.
+  attr(:id, :string, required: true)
+  attr(:zone, :string, required: true)
+  attr(:snap, :map, required: true)
 
-  defp analog_face(assigns) do
+  defp face(assigns) do
+    w = assigns.snap.wall
+    s = w.second + elem(w.microsecond, 0) / 1_000_000
+
     assigns =
       assign(assigns,
-        h_deg: rem(assigns.now.hour, 12) * 30 + assigns.now.minute * 0.5,
-        m_deg: assigns.now.minute * 6 + assigns.now.second * 0.1,
-        s_deg: assigns.now.second * 6,
-        ticks:
-          for i <- 0..11 do
-            angle = i * :math.pi() / 6
-
-            {50 + 41 * :math.sin(angle), 50 - 41 * :math.cos(angle), 50 + 46 * :math.sin(angle),
-             50 - 46 * :math.cos(angle)}
-          end
+        resolved: Zones.resolve(assigns.zone),
+        phase:
+          "--pk-h: #{Float.round(rem(w.hour, 12) * 3600 + w.minute * 60 + s, 3)}; " <>
+            "--pk-m: #{Float.round(w.minute * 60 + s, 3)}; --pk-s: #{Float.round(s, 3)};",
+        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0})
       )
 
     ~H"""
-    <div class="flex min-h-0 w-full flex-1 items-center justify-center">
-      <svg viewBox="0 0 100 100" class="block h-full max-h-full max-w-full" aria-hidden="true">
-        <circle
-          cx="50"
-          cy="50"
-          r="48"
-          class="fill-base-200/60 stroke-base-content/15"
-          stroke-width="2"
-        />
-        <line
-          :for={{x1, y1, x2, y2} <- @ticks}
-          x1={x1}
-          y1={y1}
-          x2={x2}
-          y2={y2}
-          class="stroke-base-content/40"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-        <line
-          x1="50"
-          y1="50"
-          x2="50"
-          y2="28"
-          class="stroke-base-content"
-          stroke-width="4"
-          stroke-linecap="round"
-          transform={"rotate(#{@h_deg} 50 50)"}
-        />
-        <line
-          x1="50"
-          y1="50"
-          x2="50"
-          y2="19"
-          class="stroke-base-content/80"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          transform={"rotate(#{@m_deg} 50 50)"}
-        />
-        <line
-          x1="50"
-          y1="55"
-          x2="50"
-          y2="16"
-          class="stroke-error"
-          stroke-width="1.2"
-          stroke-linecap="round"
-          transform={"rotate(#{@s_deg} 50 50)"}
-        />
-        <circle cx="50" cy="50" r="2.5" class="fill-base-content" />
-      </svg>
+    <div
+      id={@id}
+      class="pk-clock-face"
+      phx-hook="DashboardClockFace"
+      data-zone={face_zone(@resolved)}
+      data-offset={face_offset(@resolved)}
+      style={@phase}
+      aria-hidden="true"
+    >
+      <span
+        :for={{deg, major, cardinal} <- @ticks}
+        class={["pk-tick", major && "pk-tick--major", cardinal && "pk-tick--card"]}
+        style={"transform: rotate(#{deg}deg)"}
+      ></span>
+      <span class="pk-hand pk-hand--h"></span>
+      <span class="pk-hand pk-hand--m"></span>
+      <span class="pk-hand pk-hand--s"></span>
+      <span class="pk-face-hub"></span>
     </div>
     """
   end
 
-  defp iana_available? do
-    match?({:ok, _}, DateTime.shift_zone(DateTime.utc_now(), "Europe/London"))
-  end
+  defp face_zone(:local), do: "local"
+  defp face_zone({:iana, name}), do: name
+  defp face_zone({:offset, _m}), do: "offset"
 
-  # UTC-12 … UTC+14, whole hours (the parser also accepts :mm halves, so a
-  # stored "UTC+5:30" keeps working even though the picker offers whole hours).
-  defp offset_options do
-    for h <- -12..14, h != 0 do
-      if h > 0, do: "UTC+#{h}", else: "UTC#{h}"
-    end
-  end
-
-  defp blank_zero(""), do: "0"
-  defp blank_zero(m), do: m
+  defp face_offset({:offset, m}), do: m
+  defp face_offset(_zone), do: nil
 end

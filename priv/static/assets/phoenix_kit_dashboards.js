@@ -172,8 +172,167 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     return byIndex;
   }
 
+  // ── Live time (pure; the DashboardLiveTime / DashboardClockFace hooks below
+  // use these). The BROWSER keeps the time: Intl carries the whole IANA zone
+  // database, daylight saving included, so a city zone works without the
+  // server having one.
+  //
+  // A zone config is {tz: "Europe/Tallinn"} (an IANA name), {tz: undefined}
+  // (the viewer's own) or {offset: minutes} (a fixed offset — what clocks
+  // stored before city zones; formatted in UTC from a shifted instant).
+
+  var ltFormatters = {};
+
+  // One cached Intl.DateTimeFormat per (locale, options): building one is the
+  // expensive part. An unknown zone throws RangeError — the viewer's own zone
+  // stands in, and `fallback` says so.
+  function ltFormatter(locale, opts) {
+    var key = (locale || "") + "|" + JSON.stringify(opts);
+    if (ltFormatters[key]) return ltFormatters[key];
+    var fmt;
+    var fallback = false;
+    try {
+      fmt = new Intl.DateTimeFormat(locale || undefined, opts);
+    } catch (e) {
+      var o = {};
+      for (var k in opts) if (k !== "timeZone") o[k] = opts[k];
+      try {
+        fmt = new Intl.DateTimeFormat(locale || undefined, o);
+      } catch (e2) {
+        fmt = new Intl.DateTimeFormat(undefined, o);
+      }
+      fallback = true;
+    }
+    ltFormatters[key] = { fmt: fmt, fallback: fallback };
+    return ltFormatters[key];
+  }
+
+  function ltOffsetLabel(minutes) {
+    if (!minutes) return "GMT";
+    var a = Math.abs(minutes);
+    var h = Math.floor(a / 60);
+    var m = a % 60;
+    return "GMT" + (minutes < 0 ? "-" : "+") + h + (m ? ":" + (m < 10 ? "0" : "") + m : "");
+  }
+
+  // The parts a widget shows, at epoch `ms`, in `zone`, for `locale` and
+  // `hourCycle` ("auto" | "24h" | "12h"): {hm, sec, period, dateShort,
+  // dateLong, offset, fallback}. `hm` is hours + the locale's separator +
+  // minutes; `sec` the separator + seconds; `period` the day period or "".
+  function ltParts(ms, zone, locale, hourCycle) {
+    var fixed = zone && typeof zone.offset === "number";
+    var at = new Date(fixed ? ms + zone.offset * 60000 : ms);
+    var tz = fixed ? "UTC" : zone && zone.tz;
+    var base = tz ? { timeZone: tz } : {};
+
+    var timeOpts = Object.assign({ hour: "2-digit", minute: "2-digit", second: "2-digit" }, base);
+    if (hourCycle === "24h") timeOpts.hourCycle = "h23";
+    if (hourCycle === "12h") timeOpts.hourCycle = "h12";
+    var t = ltFormatter(locale, timeOpts);
+    var parts = t.fmt.formatToParts(at);
+
+    var hour = "";
+    var minute = "";
+    var second = "";
+    var period = "";
+    var sep1 = ":";
+    var sep2 = ":";
+    var seen = [];
+    parts.forEach(function (p) {
+      if (p.type === "hour") hour = p.value;
+      else if (p.type === "minute") minute = p.value;
+      else if (p.type === "second") second = p.value;
+      else if (p.type === "dayPeriod") period = p.value;
+      else if (p.type === "literal" && seen.length === 1) sep1 = p.value;
+      else if (p.type === "literal" && seen.length === 2) sep2 = p.value;
+      if (p.type === "hour" || p.type === "minute" || p.type === "second") seen.push(p.type);
+    });
+
+    var short = ltFormatter(locale, Object.assign({ day: "numeric", month: "short" }, base));
+    var long = ltFormatter(
+      locale,
+      Object.assign({ weekday: "long", day: "numeric", month: "long" }, base)
+    );
+
+    var offset;
+    if (fixed) {
+      offset = ltOffsetLabel(zone.offset);
+    } else {
+      var z = ltFormatter(locale, Object.assign({ timeZoneName: "shortOffset" }, base));
+      offset = "";
+      try {
+        z.fmt.formatToParts(at).forEach(function (p) {
+          if (p.type === "timeZoneName") offset = p.value;
+        });
+      } catch (_e) {}
+    }
+
+    return {
+      hm: hour + sep1.trim() + minute,
+      sec: sep2.trim() + second,
+      period: period,
+      dateShort: short.fmt.format(at),
+      dateLong: long.fmt.format(at),
+      offset: offset,
+      fallback: t.fallback
+    };
+  }
+
+  // The dial's phase at epoch `ms` in `zone`: seconds into the half-day, the
+  // hour and the minute (fractions kept, so the second hand starts exactly).
+  function faceVars(ms, zone) {
+    var fixed = zone && typeof zone.offset === "number";
+    var at = new Date(fixed ? ms + zone.offset * 60000 : ms);
+    var tz = fixed ? "UTC" : zone && zone.tz;
+    var f = ltFormatter("en-US", {
+      hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
+      timeZone: tz || undefined
+    });
+    var h = 0, m = 0, s = 0;
+    f.fmt.formatToParts(at).forEach(function (p) {
+      if (p.type === "hour") h = parseInt(p.value, 10) % 24;
+      if (p.type === "minute") m = parseInt(p.value, 10);
+      if (p.type === "second") s = parseInt(p.value, 10);
+    });
+    var frac = (ms % 1000) / 1000;
+    var secs = s + frac;
+    return {
+      h: (h % 12) * 3600 + m * 60 + secs,
+      m: m * 60 + secs,
+      s: secs
+    };
+  }
+
+  // The locale to format in: the page's language (so names read in the UI's
+  // language), with the browser's region when it speaks the same language —
+  // "en" + "en-GB" formats as en-GB (24-hour, day before month), not as
+  // en-US.
+  function ltLocale(page, browser) {
+    if (!page) return browser || undefined;
+    var base = String(page).toLowerCase().split(/[-_]/)[0];
+    if (browser && String(browser).toLowerCase().split(/[-_]/)[0] === base) return browser;
+    return page;
+  }
+
+  // The zone config an element carries: data-zone "local" | an IANA name |
+  // "offset" (with data-offset minutes).
+  function ltZone(el) {
+    var z = el.getAttribute("data-zone");
+    if (z === "offset") return { offset: parseInt(el.getAttribute("data-offset"), 10) || 0 };
+    if (!z || z === "local") return { tz: undefined };
+    return { tz: z };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { rectsOverlap: rectsOverlap, fitSpan: fitSpan, settle: settle };
+    module.exports = {
+      rectsOverlap: rectsOverlap,
+      fitSpan: fitSpan,
+      settle: settle,
+      ltParts: ltParts,
+      faceVars: faceVars,
+      ltOffsetLabel: ltOffsetLabel,
+      ltLocale: ltLocale
+    };
   }
 
   window.PhoenixKitDashboardsHooks.DashboardFreeDrag = {
@@ -1488,6 +1647,166 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     destroyed() {
       if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
     },
+  };
+
+  // ── Live time hooks ──────────────────────────────────────────────────────
+  // One page-wide scheduler, aligned to the next whole second (never a fixed
+  // interval, which drifts), drives every live time and dial; a woken tab or
+  // a page restored from the back/forward cache renders at once.
+  var ltClients = new Set();
+  var ltTimer = null;
+
+  function ltTick() {
+    ltTimer = null;
+    ltClients.forEach(function (c) {
+      c.render(false);
+    });
+    if (ltClients.size) ltTimer = setTimeout(ltTick, 1000 - (Date.now() % 1000) + 5);
+  }
+
+  function ltJoin(client) {
+    ltClients.add(client);
+    if (!ltTimer) ltTimer = setTimeout(ltTick, 1000 - (Date.now() % 1000) + 5);
+  }
+
+  function ltLeave(client) {
+    ltClients.delete(client);
+    if (!ltClients.size && ltTimer) {
+      clearTimeout(ltTimer);
+      ltTimer = null;
+    }
+  }
+
+  if (typeof document !== "undefined" && !window.__pkLiveTimeWake) {
+    window.__pkLiveTimeWake = true;
+    var wake = function () {
+      if (document.hidden) return;
+      ltClients.forEach(function (c) {
+        c.render(true);
+      });
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
+  }
+
+  // `DashboardLiveTime` — one element of `live_time/1`. Its <time> child is
+  // `phx-update="ignore"`, so a re-render never writes the server snapshot
+  // back over the ticking text; the zone, format and hour cycle travel in
+  // data-* attributes on this root, re-read in `updated()`.
+  window.PhoenixKitDashboardsHooks.DashboardLiveTime = {
+    mounted() {
+      this.read();
+      ltJoin(this);
+      this.render(true);
+    },
+    updated() {
+      this.read();
+      this.render(true);
+    },
+    destroyed() {
+      ltLeave(this);
+    },
+    read() {
+      this.zone = ltZone(this.el);
+      this.format = this.el.getAttribute("data-format") || "time";
+      this.cycle = this.el.getAttribute("data-hour-cycle") || "auto";
+      this.locale = ltLocale(
+        this.el.getAttribute("data-locale") || document.documentElement.lang,
+        navigator.language
+      );
+      this.time = this.el.querySelector("time");
+    },
+    render(force) {
+      if (!this.time) return;
+      var now = Date.now();
+      var p;
+      try {
+        p = ltParts(now, this.zone, this.locale, this.cycle);
+      } catch (_e) {
+        return;
+      }
+      if (p.fallback) this.el.setAttribute("data-fallback", "1");
+      if (this.format === "time") {
+        this.setTime(p);
+      } else {
+        var text =
+          this.format === "date_short" ? p.dateShort : this.format === "date_long" ? p.dateLong : p.offset;
+        if (this.time.textContent !== text) this.time.textContent = text;
+      }
+      // The machine-readable instant, refreshed once a minute.
+      if (force || new Date(now).getSeconds() === 0) {
+        this.time.setAttribute("datetime", new Date(now).toISOString());
+      }
+    },
+    setTime(p) {
+      var t = this.time;
+      var hm = t.querySelector(".pk-lt-hm");
+      var sec = t.querySelector(".pk-lt-sec");
+      var period = t.querySelector(".pk-lt-period");
+      if (!hm || !sec) {
+        t.textContent = "";
+        hm = document.createElement("span");
+        hm.className = "pk-lt-hm";
+        sec = document.createElement("span");
+        sec.className = "pk-lt-sec";
+        t.appendChild(hm);
+        t.appendChild(sec);
+      }
+      if (p.period && !period) {
+        period = document.createElement("span");
+        period.className = "pk-lt-period";
+        t.appendChild(period);
+      }
+      if (hm.textContent !== p.hm) hm.textContent = p.hm;
+      if (sec.textContent !== p.sec) sec.textContent = p.sec;
+      if (period) {
+        var text = p.period ? " " + p.period : "";
+        if (period.textContent !== text) period.textContent = text;
+        period.hidden = !p.period;
+      }
+    }
+  };
+
+  // `DashboardClockFace` — the analog dial. CSS animations turn the hands
+  // from the phase in --pk-h/m/s (seconds into the half-day, hour, minute);
+  // this re-phases them from the browser's clock in the dial's zone: on
+  // connect, on waking, every 15 minutes, and at once when the zone's offset
+  // changes (daylight saving). With reduced motion the hands are paused and
+  // stepped here every 30 seconds instead.
+  window.PhoenixKitDashboardsHooks.DashboardClockFace = {
+    mounted() {
+      this.zone = ltZone(this.el);
+      this.reduced =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      ltJoin(this);
+      this.render(true);
+    },
+    updated() {
+      this.zone = ltZone(this.el);
+      this.render(true);
+    },
+    destroyed() {
+      ltLeave(this);
+    },
+    render(force) {
+      var now = Date.now();
+      var every = this.reduced ? 30000 : 900000;
+      var v;
+      try {
+        v = faceVars(now, this.zone);
+      } catch (_e) {
+        return;
+      }
+      // An hour hand that drifts from the wall time means the offset moved.
+      var drift = this.last ? Math.abs(((v.h - this.last.h - (now - this.lastAt) / 1000) % 43200 + 43200) % 43200) : 0;
+      var shifted = drift > 5 && drift < 43195;
+      if (!force && !shifted && this.lastAt && now - this.lastAt < every) return;
+      this.el.style.setProperty("--pk-h", v.h.toFixed(3));
+      this.el.style.setProperty("--pk-m", v.m.toFixed(3));
+      this.el.style.setProperty("--pk-s", v.s.toFixed(3));
+      this.last = v;
+      this.lastAt = now;
+    }
   };
 
 })();
