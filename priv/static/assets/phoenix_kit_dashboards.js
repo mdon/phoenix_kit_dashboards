@@ -109,7 +109,35 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     return isFinite(n) ? Math.trunc(n) : d;
   }
 
+  // Free placement (Grid.settle/3): the pinned widget keeps its cell; every
+  // other one, in reading order, keeps its cell unless something placed
+  // overlaps it, then moves DOWN to the first free row in its columns.
   function settle(items, cols, pinned) {
+    var g = gridPrep(items, cols, pinned);
+    var placed = g.pin ? [g.pin] : [];
+    g.rest.slice().sort(byReading).forEach(function (it) {
+      placed.push(drop(it, placed, false));
+    });
+    return g.inOrder(placed);
+  }
+
+  // Tidy up (Grid.pack_up/2): everything floats as high as it can, in
+  // reading order, so the board has no holes.
+  function packUp(items, cols) {
+    var g = gridPrep(items, cols, null);
+    // Twice: a widget that rose past an earlier one changes the reading order.
+    var placed = [];
+    g.rest.slice().sort(byReading).forEach(function (it) {
+      placed.push(drop(it, placed, true));
+    });
+    var floated = [];
+    placed.slice().sort(byReading).forEach(function (it) {
+      floated.push(drop(it, floated, true));
+    });
+    return g.inOrder(floated);
+  }
+
+  function gridPrep(items, cols, pinned) {
     // Tracked by POSITION in `items` (`i`), so duplicate ids keep their own
     // cells — as the server does.
     var norm = items.map(function (it, i) {
@@ -119,57 +147,54 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       var y = Math.min(Math.max(toInt(it.y, 0), 0), MAX_ROWS - h);
       return { i: i, id: it.id, x: x, y: y, w: w, h: h };
     });
-
-    // Reading order; ties (only between overlapping input cells) by id, then
-    // position. JS compares UTF-16 code units where the server compares
-    // binaries; they agree for the ASCII (UUID) ids layouts carry.
-    function byReading(a, b) {
-      if (a.y !== b.y) return a.y - b.y;
-      if (a.x !== b.x) return a.x - b.x;
-      if (a.id !== b.id) return a.id < b.id ? -1 : 1;
-      return a.i - b.i;
-    }
-
-    // The highest free row in the widget's own columns: 0 or the bottom edge
-    // of a placed widget sharing them (the deepest such edge is always free).
-    function rise(it, placed) {
-      var cands = [0];
-      placed.forEach(function (q) {
-        if (q.x < it.x + it.w && it.x < q.x + q.w) cands.push(q.y + q.h);
-      });
-      cands.sort(function (a, b) {
-        return a - b;
-      });
-      for (var k = 0; k < cands.length; k++) {
-        if (!rectsOverlap(it.x, cands[k], it.w, it.h, placed)) {
-          return { i: it.i, id: it.id, x: it.x, y: cands[k], w: it.w, h: it.h };
-        }
-      }
-      return it;
-    }
-
     var pin = null;
     var rest = [];
     norm.forEach(function (it) {
       if (pin === null && pinned != null && it.id === pinned) pin = it;
       else rest.push(it);
     });
+    return {
+      pin: pin,
+      rest: rest,
+      inOrder: function (placed) {
+        var byIndex = [];
+        placed.forEach(function (it) {
+          byIndex[it.i] = { id: it.id, x: it.x, y: it.y, w: it.w, h: it.h };
+        });
+        return byIndex;
+      }
+    };
+  }
 
-    var placed = pin ? [pin] : [];
-    rest.slice().sort(byReading).forEach(function (it) {
-      placed.push(rise(it, placed));
-    });
+  // Reading order; ties (only between overlapping input cells) by id, then
+  // position. JS compares UTF-16 code units where the server compares
+  // binaries; they agree for the ASCII (UUID) ids layouts carry.
+  function byReading(a, b) {
+    if (a.y !== b.y) return a.y - b.y;
+    if (a.x !== b.x) return a.x - b.x;
+    if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+    return a.i - b.i;
+  }
 
-    var floated = [];
-    placed.slice().sort(byReading).forEach(function (it) {
-      floated.push(rise(it, floated));
+  // The first free row in the widget's own columns: from the top (`up`, the
+  // server's `rise`) or from its own row down (the server's `sink`). The
+  // candidates are that start row and the bottom edges of placed widgets
+  // sharing its columns; the deepest such edge is always free.
+  function drop(it, placed, up) {
+    var cands = [up ? 0 : it.y];
+    placed.forEach(function (q) {
+      var edge = q.y + q.h;
+      if (q.x < it.x + it.w && it.x < q.x + q.w && (up || edge > it.y)) cands.push(edge);
     });
-
-    var byIndex = [];
-    floated.forEach(function (it) {
-      byIndex[it.i] = { id: it.id, x: it.x, y: it.y, w: it.w, h: it.h };
+    cands.sort(function (a, b) {
+      return a - b;
     });
-    return byIndex;
+    for (var k = 0; k < cands.length; k++) {
+      if (!rectsOverlap(it.x, cands[k], it.w, it.h, placed)) {
+        return { i: it.i, id: it.id, x: it.x, y: cands[k], w: it.w, h: it.h };
+      }
+    }
+    return it;
   }
 
   // ── Live time (pure; the DashboardLiveTime / DashboardClockFace hooks below
@@ -501,6 +526,7 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       rectsOverlap: rectsOverlap,
       fitSpan: fitSpan,
       settle: settle,
+      packUp: packUp,
       ltParts: ltParts,
       faceVars: faceVars,
       ltOffsetLabel: ltOffsetLabel,

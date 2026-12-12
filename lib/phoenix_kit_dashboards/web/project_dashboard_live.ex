@@ -184,7 +184,9 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLive do
 
         placements =
           dashboard
-          |> Dashboards.resolve_items(socket.assigns.active_layout)
+          |> Dashboards.resolve_items(
+            Layouts.render_layout_id(dashboard, socket.assigns.active_layout)
+          )
           |> Map.new(fn {item, p} -> {item["id"], p} end)
 
         context = socket.assigns.context
@@ -251,7 +253,7 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLive do
           <h3 class="font-semibold">{@dashboard.title}</h3>
         </div>
         <form
-          :if={length(Layouts.layouts(@dashboard)) > 1}
+          :if={@mode == "grid" and length(Layouts.layouts(@dashboard)) > 1}
           id={"#{@id_prefix}layout-form"}
           phx-change="select_layout"
           class="shrink-0"
@@ -261,12 +263,15 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLive do
             class="select select-sm select-bordered"
             aria-label={gettext("Layout")}
           >
+            <option value="auto" selected={@active_layout == "auto"}>
+              {gettext("Fits the screen")}
+            </option>
             <option
               :for={entry <- Layouts.layouts(@dashboard)}
               value={entry["id"]}
               selected={entry["id"] == @active_layout}
             >
-              {entry["name"]}
+              {PhoenixKitDashboards.Web.BuilderComponents.layout_label(entry)}
             </option>
           </select>
         </form>

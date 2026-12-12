@@ -57,7 +57,14 @@ defmodule PhoenixKitDashboards.Web.SlotLive do
   # slots' generated paths. The URI is taken from `handle_params/3` rather than
   # an assign because it is always present and always current.
   @impl true
-  def handle_params(_params, uri, socket) do
+  def handle_params(params, uri, socket) do
+    # `?layout=<id>` pins a size (a wall TV pointed at its own layout); kept
+    # only while the shown dashboard has it, else the screen picks.
+    socket =
+      if is_binary(params["layout"]),
+        do: assign(socket, :active_layout, params["layout"]),
+        else: socket
+
     {:noreply,
      socket
      |> assign(:slot_key, slot_key_from(socket, uri))

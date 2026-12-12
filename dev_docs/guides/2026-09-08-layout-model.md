@@ -19,22 +19,39 @@ artboard the board shrank on a laptop, the widgets' row math assumed 25px, and
 lists were cut mid-row). In the builder the board shows a few spare rows under
 the lowest widget (`@spare_rows`) as the drop area, the dot guides are on by
 default, and the board has a visible edge; a viewer gets exactly the widgets'
-rows. Below a phone width a container query (`@container pkboard`) makes the
-board **one column in reading order**, each widget keeping its height (`--pk-h`),
-and dragging is off there. It renders and is readable **without any
-JavaScript**, and every mutation re-renders normally — there is **no**
-`phx-update="ignore"` and no client-owned DOM.
+rows. The builder previews each size at its own width (`width`: iPad 820px,
+Phone 390px). It renders and is readable **without any JavaScript**, and every
+mutation re-renders normally — there is **no** `phx-update="ignore"` and no
+client-owned DOM.
 
-**Push and compact.** Every grid write settles the layout through
+**Free placement.** Every grid write settles the layout through
 `Grid.settle/3`: the widget being moved, resized or dropped in keeps the cell it
-was given; every other widget, in reading order, takes the highest free row in
-its own columns (so what it lands on moves below it, and what now fits above it
-goes above — a drag past a neighbour swaps them); then everything floats up. A
-board has no holes, and one stored with gaps renders settled and is stored that
-way on its first edit. Nothing is ever refused (2026-12-01: "they weren't
-snapping even though it looked like they should" — the old drag only moved
-through free cells and silently stayed put when the spot under the cursor was a
-few cells short).
+was given; every other widget, in reading order, keeps its cell unless something
+already placed overlaps it, and then moves DOWN to the first free row in its own
+columns. Nothing moves up, so a gap the owner left stays (Max, 2026-12-12: a
+clock dropped in the bottom-left corner floated up to its neighbour under the
+old push-and-compact). **Tidy up** (`Grid.pack_up/2`, `Dashboards.tidy_layout/2`)
+floats everything up once, on request. Nothing is ever refused (2026-12-01:
+"they weren't snapping even though it looked like they should").
+
+**Sizes.** A grid dashboard's layouts are screen sizes (`Layouts`): Computer
+(64 columns, from 1024px), iPad (32, from 640px) and Phone (16, below), plus
+custom ones from "+" (a wall TV), each with its own arrangement. A viewer's
+board is "auto" by default: `BuilderComponents.auto_grid` renders every size's
+cell on each card as CSS variables and a container query on the board's own
+width (`@container pkboard (min-width: …)`) picks the widest size whose
+`min_width` it reaches — no detection script, no loading state, live on a
+resize or a turned iPad. A size with `min_width: nil` is shown only when chosen
+(the viewer's select, or `?layout=<id>` on a placed page). A size nobody has
+arranged is **derived** at render from `Layouts.source_id/2` (normally
+Computer): source reading order, widths scaled to its columns (never under the
+widget's minimum), heights kept, packed below anything already arranged there
+— so a widget added on one size appears at the bottom of the others. The first
+edit on a size pins the derived cells; **Reset from …**
+(`Dashboards.reset_layout/2`) forgets them again. A list stored before sizes
+(no `config["sizes"]`) reads as its first layout becoming Computer, the rest
+chosen-only, iPad and Phone added (2026-07-14 had removed the old device tiers
+for their open-time detection; sizes in CSS need none).
 
 **Drag-to-place** is progressive enhancement via the module's own
 **`DashboardGridDrag`** hook: in edit mode the WHOLE card is the handle
@@ -49,7 +66,7 @@ cell — so the preview is exactly the layout the drop stores. The drop pushes
 and settles identically). The two `settle`s are held to the same cases
 (`test/js/settle_cases.json`, run by `test/settle_test.exs` and
 `test/js/settle.test.cjs`, plus randomised layouts checked for overlaps and
-holes). **Catalog drag-out** (`DashboardCatalogDrag`) does the same with a
+nothing moving up). **Catalog drag-out** (`DashboardCatalogDrag`) does the same with a
 phantom of the new widget: the placed ones make room live, a dashed footprint
 shows where it lands, and the drop pushes `add_widget_at %{key, x, y}` (grid)
 or `add_widget_px %{key, fx, fy}` (pixel canvas); leaving the board puts
@@ -89,13 +106,15 @@ keeps the pre-lattice `bp`/"tier" vocabulary).
 render and pinned on their first edit).
 
 - **`"grid"` — columns across, real rows down.** A grid dashboard is an
-  ordered list of named layouts in `config["layouts"]`
-  (`[%{"id","name","cols","rows"}]`, `Dashboards.layouts/1`; default
-  `Layout 1` at 64 columns); the builder shows them as a tab strip
-  (`[Layout 1] [Wall TV] [+]` + an actions dropdown with Rename/Delete and the
-  column count on the active tab). "+" instant-creates "Layout N" copying the
-  active layout's columns + placements (doubles as duplicate) and drops into
-  inline rename. The last layout can't be deleted; deleting one strips its
+  ordered list of screen sizes in `config["layouts"]`
+  (`[%{"id","name","cols","rows","min_width","width"}]`,
+  `Dashboards.layouts/1`; defaults Computer / iPad / Phone, see "Sizes"
+  above); the builder shows them as a tab strip
+  (`[Computer] [iPad] [Phone] [+]`, a gear with Rename/Delete, the column
+  count, Screens — when the size shows automatically and its preview width —
+  and Reset from …, then Tidy up). "+" instant-creates "Size N" copying the
+  active size's columns + cells (doubles as duplicate), shown only when
+  chosen, and drops into inline rename. The last layout can't be deleted; deleting one strips its
   per-widget placements (widgets are dashboard-level and live on elsewhere).
   A layout's `cols` divide the board's width; its stored `rows` is kept but no
   longer bounds anything (placements are capped only by `Grid.max_rows/0`).
@@ -104,15 +123,18 @@ render and pinned on their first edit).
   8×4; visual gap = the card's own `m-[2px]`). **Widget content self-fits**
   via container queries (`[container-type:size]` + `cqmin`/`cqh` type) — the
   view (detailed/dense/…) is user-chosen (cycle button in the card's pill,
-  `cycle_view`) and honored verbatim at ANY size — never silently switched. On
-  the grid the view is PER LAYOUT (stored on that layout's placement as
-  `"view"`, `Layout.view/2` resolves override → instance default;
-  `set_layout_view/4` writes it). The pixel canvas has no layouts, so there
+  `cycle_view`) and honored verbatim at ANY box size — never silently switched.
+  On the grid the view is PER LAYOUT, stored on that layout's placement as
+  `"view"` (`Layout.view/2` resolves override → instance default;
+  `set_layout_view/4` writes it). On a viewer's auto board each widget is
+  drawn once, with the FIRST size's view (`Layouts.render_layout_id/2`, which
+  the refresh loop uses too); a size chosen explicitly shows its own. The pixel canvas has no layouts, so there
   the view stays instance-level; list widgets take an "items: N" slot budget
   (body divides into N fixed slots + a "+N more" line; see `ModuleStatsWidget`
   for the worked pattern). Widgets never overlap; a widget without a stored
-  placement in a layout packs first-fit at render (its TYPE default span), the
-  whole layout settles, and it pins on first edit. The **Show-grid toggle**
+  placement in a size is derived from the source size (see "Sizes"; with no
+  other size, packed first-fit at its TYPE default span), and it pins on
+  first edit. The **Show-grid toggle**
   (on by default while editing) paints a dot lattice as a CSS background — a
   column's width across, 25px down — with zero extra DOM.
 - **`"pixel"` — an absolute pixel canvas**: drag/resize anywhere, exact px in

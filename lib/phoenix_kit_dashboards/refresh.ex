@@ -88,7 +88,9 @@ defmodule PhoenixKitDashboards.Refresh do
   defp run_tick(socket, dashboard, context) do
     now = System.monotonic_time(:millisecond)
     scope = socket.assigns[:phoenix_kit_current_scope]
-    layout_id = socket.assigns[:active_layout]
+
+    layout_id =
+      PhoenixKitDashboards.Layouts.render_layout_id(dashboard, socket.assigns[:active_layout])
 
     placements =
       dashboard

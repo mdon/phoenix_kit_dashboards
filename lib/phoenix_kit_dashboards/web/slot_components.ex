@@ -89,14 +89,17 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
       tabs meaning different things is the collision this design exists to
       avoid. Hidden entirely when there is only one layout. --%>
       <form
-        :if={length(@layouts) > 1}
+        :if={@mode == "grid" and length(@layouts) > 1}
         id={"#{@id_prefix}layout-form"}
         phx-change="select_layout"
         class="shrink-0"
       >
         <select name="layout" class="select select-sm select-bordered" aria-label={gettext("Layout")}>
+          <option value="auto" selected={@active_layout == "auto"}>
+            {gettext("Fits the screen")}
+          </option>
           <option :for={entry <- @layouts} value={entry["id"]} selected={entry["id"] == @active_layout}>
-            {entry["name"]}
+            {PhoenixKitDashboards.Web.BuilderComponents.layout_label(entry)}
           </option>
         </select>
       </form>

@@ -5,7 +5,9 @@ defmodule PhoenixKitDashboards.DashboardsTest do
   alias PhoenixKitDashboards.Grid
   alias PhoenixKitDashboards.Lattice
   alias PhoenixKitDashboards.Layout
+  alias PhoenixKitDashboards.Layouts
   alias PhoenixKitDashboards.Schemas.Dashboard
+  alias PhoenixKitDashboards.Web.BuilderComponents
 
   # The widget ids in render order for a breakpoint (via the single resolve path).
   defp ordered_ids(dashboard, bp) do
@@ -517,17 +519,17 @@ defmodule PhoenixKitDashboards.DashboardsTest do
         Layout.put_placement(inst, "l1", %{"x" => x, "y" => y, "w" => w, "h" => h})
       end
 
-      # C (the note) tall in column 0; A under it; B stored low in column 1,
-      # which RENDERS floated to row 0.
+      # C (the note) tall in column 0; A under it, overlapping B (stored in
+      # column 1 at row 4, under A's span), which RENDERS pushed below A.
       {:ok, d} =
         Dashboards.save_layout(d, [
           stored.(note, 0, 0, 1, 4),
           stored.(a, 0, 4, 2, 1),
-          stored.(b, 1, 5, 1, 1)
+          stored.(b, 1, 4, 1, 1)
         ])
 
       rendered = Enum.map(Dashboards.resolve_items(d, "l1"), fn {i, p} -> {i["id"], p} end)
-      assert %{"y" => 0} = Map.new(rendered)[b["id"]]
+      assert %{"y" => 5} = Map.new(rendered)[b["id"]]
 
       # What the drag hook computes: the rendered cells, the note pinned at (2, 0).
       note_id = note["id"]
@@ -574,21 +576,37 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       %{dashboard: dashboard, id: id}
     end
 
-    test "places a widget at its column; it floats up into the hole above", %{
+    test "places a widget exactly where it is dropped, gap above and all", %{
       dashboard: d,
       id: id
     } do
-      # Dropped at (5, 4) over empty rows: it keeps column 5 and rises to row 0
-      # — the board keeps no holes.
+      # Dropped at (5, 4) over empty rows: it stays there (free placement —
+      # Max, 2026-12-12: the bottom-left clock that floated up).
       assert {:ok, placed} = Dashboards.place_widget_grid(d, id, "l1", 5, 4)
-      assert %{"x" => 5, "y" => 0} = Layout.placement(hd(placed.layout), "l1")
+      assert %{"x" => 5, "y" => 4} = Layout.placement(hd(placed.layout), "l1")
 
       # Persisted, not just in the returned struct (force_change regression guard).
-      assert %{"x" => 5, "y" => 0} =
+      assert %{"x" => 5, "y" => 4} =
                Layout.placement(hd(Dashboards.get(d.uuid).layout), "l1")
 
       # The render path reflects it.
-      assert [{_i, %{"x" => 5, "y" => 0}}] = Dashboards.resolve_items(placed, "l1")
+      assert [{_i, %{"x" => 5, "y" => 4}}] = Dashboards.resolve_items(placed, "l1")
+    end
+
+    test "tidy_layout closes the gaps; reset_layout follows the source again", %{
+      dashboard: d,
+      id: id
+    } do
+      {:ok, d} = Dashboards.place_widget_grid(d, id, "l1", 5, 4)
+      assert {:ok, tidy} = Dashboards.tidy_layout(d, "l1")
+      assert %{"x" => 5, "y" => 0} = Dashboards.resolve_placement(tidy, id, "l1")
+
+      # Arrange the phone by hand, then reset it: it is derived from Computer
+      # again (scaled to 16 columns, packed from the top).
+      {:ok, phone} = Dashboards.place_widget_grid(tidy, id, "phone", 0, 9)
+      assert %{"y" => 9} = Dashboards.resolve_placement(phone, id, "phone")
+      assert {:ok, reset} = Dashboards.reset_layout(phone, "phone")
+      assert %{"x" => 0, "y" => 0} = Dashboards.resolve_placement(reset, id, "phone")
     end
 
     test "clamps into the layout's columns and rows", %{dashboard: d, id: id} do
@@ -619,7 +637,7 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
       assert {:ok, placed} = Dashboards.place_widget_grid(d, id, "l1", 10, 6)
 
-      assert %{"x" => 10, "y" => 0, "w" => 8, "h" => 4} =
+      assert %{"x" => 10, "y" => 6, "w" => 8, "h" => 4} =
                Layout.placement(hd(placed.layout), "l1")
     end
 
@@ -629,9 +647,8 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
       clock = List.last(added.layout)
       assert clock["widget_key"] == "core.clock"
-      # core.clock default 12x8, in the column it was dropped on, risen to the
-      # top (nothing above it there).
-      assert %{"x" => 20, "y" => 0, "w" => 12, "h" => 8} = Layout.placement(clock, "l1")
+      # core.clock default 12x8, exactly in the cell it was dropped on.
+      assert %{"x" => 20, "y" => 16, "w" => 12, "h" => 8} = Layout.placement(clock, "l1")
 
       assert_activity_logged("dashboard.widget_added",
         resource_uuid: d.uuid,
@@ -1023,9 +1040,12 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       %{dashboard: d2, id: id}
     end
 
-    test "a fresh dashboard gets the default 16:9 screenful layout", %{dashboard: d} do
-      assert [%{"id" => "l1", "name" => "Layout 1", "cols" => 64, "rows" => 36}] =
-               Dashboards.layouts(d)
+    test "a fresh dashboard gets Computer, iPad and Phone", %{dashboard: d} do
+      assert [
+               %{"id" => "l1", "name" => "Computer", "cols" => 64, "min_width" => 1024},
+               %{"id" => "tablet", "name" => "iPad", "cols" => 32, "min_width" => 640},
+               %{"id" => "phone", "name" => "Phone", "cols" => 16, "min_width" => 0}
+             ] = Dashboards.layouts(d)
 
       assert Dashboards.first_layout_id(d) == "l1"
       assert Dashboards.get_layout(d, "nope") == nil
@@ -1033,8 +1053,10 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
     test "add_layout copies the source dims + placements and persists", %{dashboard: d, id: id} do
       assert {:ok, d2, entry} = Dashboards.add_layout(d, "l1")
-      assert entry["name"] == "Layout 2"
+      assert entry["name"] == "Size 1"
       assert entry["cols"] == 64 and entry["rows"] == 36
+      # A custom size is shown only when chosen until its owner says otherwise.
+      assert entry["min_width"] == nil
 
       # Seeded: the widget carries the SAME placement under the new layout id.
       src = Dashboards.resolve_placement(d2, id, "l1")
@@ -1043,7 +1065,10 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
       # Persisted (config gains the layouts list, snapshotting the legacy one).
       reloaded = Dashboards.get(d.uuid)
-      assert [%{"id" => "l1"}, %{"id" => new_id}] = Dashboards.layouts(reloaded)
+
+      assert [%{"id" => "l1"}, %{"id" => "tablet"}, %{"id" => "phone"}, %{"id" => new_id}] =
+               Dashboards.layouts(reloaded)
+
       assert new_id == entry["id"]
     end
 
@@ -1060,19 +1085,86 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
     test "delete_layout strips per-widget placements; the last layout is protected",
          %{dashboard: d, id: id} do
-      assert {:error, :last_layout} = Dashboards.delete_layout(d, "l1")
-
       {:ok, d, entry} = Dashboards.add_layout(d, "l1")
       assert get_in(hd(d.layout), ["bp", entry["id"]])
 
       {:ok, d} = Dashboards.delete_layout(d, entry["id"])
-      assert [%{"id" => "l1"}] = Dashboards.layouts(d)
+      assert [%{"id" => "l1"}, %{"id" => "tablet"}, %{"id" => "phone"}] = Dashboards.layouts(d)
       refute get_in(hd(d.layout), ["bp", entry["id"]])
       # The widget lives on in the remaining layout.
       assert [{%{"id" => ^id}, _p}] = Dashboards.resolve_items(d, "l1")
 
       # Unknown id is a no-op.
       assert {:ok, _} = Dashboards.delete_layout(d, "ghost")
+
+      {:ok, d} = Dashboards.delete_layout(d, "tablet")
+      {:ok, d} = Dashboards.delete_layout(d, "phone")
+      assert {:error, :last_layout} = Dashboards.delete_layout(d, "l1")
+    end
+
+    test "a size nobody arranged is derived from Computer; set_layout_screen sets when it shows",
+         %{dashboard: d, id: id} do
+      # The note is 10×2 on Computer's 64 columns: on the phone's 16 it is
+      # scaled (to 3) but never under the note's minimum width (8).
+      assert %{"x" => 0, "y" => 0, "w" => 8, "h" => h} =
+               Dashboards.resolve_placement(d, id, "phone")
+
+      assert h >= 2
+
+      {:ok, d} = Dashboards.set_layout_screen(d, "tablet", nil, 1000)
+      assert %{"min_width" => nil, "width" => 1000} = Dashboards.get_layout(d, "tablet")
+      assert Enum.map(Layouts.auto_layouts(d), & &1["id"]) == ["phone", "l1"]
+    end
+
+    test "a list from before sizes reads as Computer plus iPad and Phone" do
+      old = %Dashboard{
+        config: %{
+          "layouts" => [
+            %{"id" => "l1", "name" => "Layout 1", "cols" => 48, "rows" => 30},
+            %{"id" => "lx", "name" => "Wall TV", "cols" => 80, "rows" => 40}
+          ]
+        }
+      }
+
+      assert [
+               %{"id" => "l1", "name" => "Computer", "cols" => 48, "min_width" => 1024},
+               %{"id" => "lx", "name" => "Wall TV", "min_width" => nil},
+               %{"id" => "tablet"},
+               %{"id" => "phone"}
+             ] = Dashboards.layouts(old)
+    end
+
+    test "an old list already using the id \"phone\" still gets an automatic Phone" do
+      old = %Dashboard{
+        config: %{
+          "layouts" => [
+            %{"id" => "l1", "name" => "Layout 1", "cols" => 64, "rows" => 36},
+            %{"id" => "phone", "name" => "Wall TV", "cols" => 80, "rows" => 36}
+          ]
+        }
+      }
+
+      assert [_, %{"id" => "phone", "name" => "Wall TV", "min_width" => nil}, _, phone] =
+               Dashboards.layouts(old)
+
+      assert %{"name" => "Phone", "min_width" => 0, "cols" => 16} = phone
+      assert phone["id"] != "phone"
+    end
+
+    test "the auto board's CSS: narrowest unconditional, each wider from its width" do
+      css =
+        BuilderComponents.auto_css("g", [
+          %{"cols" => 16, "min_width" => 0},
+          %{"cols" => 64, "min_width" => 1024}
+        ])
+
+      assert css =~ "#g { grid-template-columns: repeat(16, minmax(0, 1fr)); }"
+      assert css =~ "grid-column: var(--pk-c0)"
+
+      assert css =~
+               "@container pkboard (min-width: 1024px) { #g { grid-template-columns: repeat(64"
+
+      refute css =~ "(min-width: 0px)"
     end
 
     test "a widget without a stored placement packs first-fit (clamped) at render",

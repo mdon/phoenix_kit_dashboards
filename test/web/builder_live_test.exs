@@ -100,11 +100,11 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
       html = render_hook(view, "add_widget_at", %{"key" => "core.note", "x" => 6, "y" => 3})
 
-      # Its column, risen to the top of an empty board.
+      # Exactly the cell it was dropped on (free placement).
       assert [inst] = Dashboards.get(dashboard.uuid).layout
-      assert %{"x" => 6, "y" => 0} = Layout.placement(inst, "l1")
+      assert %{"x" => 6, "y" => 3} = Layout.placement(inst, "l1")
       assert html =~ ~s(grid-column: 7 / span)
-      assert html =~ ~s(grid-row: 1 / span)
+      assert html =~ ~s(grid-row: 4 / span)
     end
 
     test "add_widget_px drops a catalog drag at exact px (pixel dashboard)", %{conn: conn} do
@@ -196,8 +196,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       assert html =~ "grid-template-rows: repeat(28, 25px)"
       refute html =~ "pk-grid-scale-canvas"
 
-      # One column on a phone-width board, each widget keeping its height.
-      assert html =~ "@container pkboard (max-width: 639px)"
+      # The phone is its own size now (a tab), not a one-column stack.
+      refute html =~ "@container pkboard (max-width: 639px)"
       assert html =~ "--pk-h: 20;"
 
       # The whole card is the drag handle; the controls are an overlay pill.
@@ -235,11 +235,59 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       assert html =~ "DashboardGridFit"
       assert html =~ ~s(phx-hook="DashboardGridDrag")
       assert html =~ ~s(phx-hook="DashboardResize")
-      # The layout tab strip with the default layout + the add button.
-      assert html =~ "Layout 1"
+      # The size tabs (Computer, iPad, Phone) + the add button + Tidy up.
+      assert html =~ "Computer" and html =~ "iPad" and html =~ "Phone"
       assert html =~ ~s(phx-click="add_layout")
+      assert html =~ ~s(phx-click="tidy_layout")
       # Catalog starts hidden.
       assert html =~ ~r/id="dashboard-catalog"[^>]*style="display: none"/
+    end
+
+    test "Screens: show a custom size automatically, from its width; Tidy up; Reset", %{
+      conn: conn
+    } do
+      {conn, user} = sign_in(conn)
+      dashboard = fixture_dashboard(user.uuid)
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.note")
+      [%{"id" => note}] = dashboard.layout
+      {:ok, dashboard, entry} = Dashboards.add_layout(dashboard, "l1")
+
+      {:ok, view, _html} =
+        live(conn, "/en/admin/dashboards/#{dashboard.uuid}?layout=#{entry["id"]}")
+
+      # Ticked with no width yet: never 0 (that would take phones from Phone).
+      render_change(view, "set_screen", %{"auto" => "true", "width" => ""})
+
+      assert %{"min_width" => 1920} =
+               Dashboards.get_layout(Dashboards.get(dashboard.uuid), entry["id"])
+
+      render_change(view, "set_screen", %{
+        "auto" => "true",
+        "min_width" => "2400",
+        "width" => "1280"
+      })
+
+      assert %{"min_width" => 2400, "width" => 1280} =
+               Dashboards.get_layout(Dashboards.get(dashboard.uuid), entry["id"])
+
+      # Unticked: only when chosen.
+      render_change(view, "set_screen", %{"width" => "1280"})
+
+      assert %{"min_width" => nil} =
+               Dashboards.get_layout(Dashboards.get(dashboard.uuid), entry["id"])
+
+      render_hook(view, "move_widget_grid", %{"id" => note, "x" => 0, "y" => 12})
+
+      assert %{"y" => 12} =
+               Dashboards.resolve_placement(Dashboards.get(dashboard.uuid), note, entry["id"])
+
+      render_click(view, "tidy_layout", %{})
+
+      assert %{"y" => 0} =
+               Dashboards.resolve_placement(Dashboards.get(dashboard.uuid), note, entry["id"])
+
+      render_click(view, "reset_layout", %{})
+      refute get_in(hd(Dashboards.get(dashboard.uuid).layout), ["bp", entry["id"]])
     end
 
     test "the ?layout= deep link opens that layout; unknown ids fall back", %{conn: conn} do
@@ -269,7 +317,7 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
 
       # "+" creates a copy of the active layout and drops into rename mode.
       html = render_click(view, "add_layout", %{})
-      assert html =~ "Layout 2"
+      assert html =~ "Size 1"
       assert html =~ ~s(phx-submit="rename_layout")
 
       new_id =
@@ -286,6 +334,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       assert html =~ ~s(data-cols="64")
 
       # The last layout is protected.
+      render_click(view, "delete_layout", %{"id" => "tablet"})
+      render_click(view, "delete_layout", %{"id" => "phone"})
       html = render_click(view, "delete_layout", %{"id" => "l1"})
       assert html =~ "at least one layout"
 
@@ -320,23 +370,22 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
 
       {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
-      # Dropped below the clock (16..28 × 0..8) in column 2: the note keeps
-      # the column and settles under the clock, which it overlaps.
+      # Dropped at row 10 in column 2, clear of the clock (16..28 × 0..8):
+      # the note stays exactly there.
       html = render_hook(view, "move_widget_grid", %{"id" => a, "x" => 2, "y" => 10})
       saved = Dashboards.get(dashboard.uuid)
 
-      assert %{"x" => 2, "y" => 8} = Dashboards.resolve_placement(saved, a, "l1")
+      assert %{"x" => 2, "y" => 10} = Dashboards.resolve_placement(saved, a, "l1")
       assert %{"y" => 0} = Dashboards.resolve_placement(saved, b, "l1")
       assert html =~ ~s(grid-column: 3 / span)
-      assert html =~ ~s(grid-row: 9 / span)
+      assert html =~ ~s(grid-row: 11 / span)
 
-      # Dropping the clock (from above) onto the note's spot is never refused
-      # (Max's boss, 2026-12-01): the clock takes it and the note, which now
-      # fits above, rises there — the two swap.
+      # Dropping the clock onto the note is never refused (Max's boss,
+      # 2026-12-01): the clock takes the spot and the note moves below it.
       render_hook(view, "move_widget_grid", %{"id" => b, "x" => 2, "y" => 8})
       saved = Dashboards.get(dashboard.uuid)
       assert %{"x" => 2, "y" => 8} = Dashboards.resolve_placement(saved, b, "l1")
-      assert %{"x" => 2, "y" => 0} = Dashboards.resolve_placement(saved, a, "l1")
+      assert %{"x" => 2, "y" => 16} = Dashboards.resolve_placement(saved, a, "l1")
     end
 
     test "resize_widget_to sets an absolute span (corner-drag), clamped", %{conn: conn} do
@@ -774,10 +823,10 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
           end)
         )
 
-      # Without a stored placement the widget packs at its DEFAULT span (16x8) —
-      # layouts are independent, there is no cross-layout derivation.
+      # Without a stored placement the widget is derived from Computer (the
+      # same 64 columns here, so the same 10x5).
       packed = Dashboards.resolve_placement(dashboard, id, layout_id)
-      assert %{"w" => 16, "h" => 8} = packed
+      assert %{"w" => 10, "h" => 5} = packed
 
       {:ok, view, _html} =
         live(conn, "/en/admin/dashboards/#{dashboard.uuid}?layout=#{layout_id}")

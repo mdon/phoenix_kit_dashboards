@@ -21,18 +21,19 @@ defmodule PhoenixKitDashboards.LayoutsTest do
       assert Layouts.keep_layout_id(d, "l2") == "l2"
     end
 
-    test "falls back to the first when the chosen layout was deleted" do
+    test "falls back to the size that fits the screen when the chosen one was deleted" do
       d = dashboard([entry("l1", "Wide")])
-      assert Layouts.keep_layout_id(d, "l2") == "l1"
+      assert Layouts.keep_layout_id(d, "l2") == "auto"
     end
 
-    test "falls back to the first with no preference" do
+    test "with no preference the screen picks" do
       d = dashboard([entry("l7", "Only"), entry("l8", "Other")])
-      assert Layouts.keep_layout_id(d, nil) == "l7"
+      assert Layouts.keep_layout_id(d, nil) == "auto"
+      assert Layouts.keep_layout_id(d, "auto") == "auto"
     end
 
-    test "a dashboard that never persisted a list lands on the default" do
-      assert Layouts.keep_layout_id(%Dashboard{config: %{}}, "l9") == "l1"
+    test "a dashboard that never persisted a list lets the screen pick" do
+      assert Layouts.keep_layout_id(%Dashboard{config: %{}}, "l9") == "auto"
     end
 
     test "no dashboard at all resolves to no layout" do
