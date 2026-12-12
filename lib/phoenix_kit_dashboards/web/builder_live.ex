@@ -77,7 +77,8 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
   @write_events ~w(add_widget add_widget_at add_widget_px remove_widget move_widget_grid
                    reorder_widgets add_layout rename_layout delete_layout set_dims fit_screen
                    cycle_view resize_widget_to move_widget_to restack_widget save_settings
-                   open_settings settings_changed start_rename_layout)
+                   open_settings settings_changed start_rename_layout tidy_layout
+                   reset_layout set_screen)
 
   # How often the host checks whether any live widget is due for a refresh.
   @refresh_tick_ms 1000
@@ -429,6 +430,46 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
         socket.assigns.active_layout,
         to_i(cols),
         to_i(rows)
+      )
+    )
+  end
+
+  # Tidy up: close every gap free placement left on this size.
+  defp do_handle_event("tidy_layout", _params, socket) do
+    apply_layout(
+      socket,
+      Dashboards.tidy_layout(socket.assigns.dashboard, socket.assigns.active_layout)
+    )
+  end
+
+  # Reset from Computer: this size follows its source again.
+  defp do_handle_event("reset_layout", _params, socket) do
+    apply_layout(
+      socket,
+      Dashboards.reset_layout(socket.assigns.dashboard, socket.assigns.active_layout)
+    )
+  end
+
+  # When a size is used: automatically from a board width, or only when
+  # chosen; and the width the builder previews it at.
+  defp do_handle_event("set_screen", params, socket) do
+    width = blank_px(params["width"])
+    entry = Dashboards.get_layout(socket.assigns.dashboard, socket.assigns.active_layout) || %{}
+
+    # Ticking "Show automatically" on a size that had no width yet starts
+    # it at its preview width (else a wall-TV-ish 1920px) — never at 0,
+    # which would take every narrow screen away from Phone.
+    min_width =
+      if params["auto"] == "true",
+        do: blank_px(params["min_width"]) || entry["width"] || 1920
+
+    apply_layout(
+      socket,
+      Dashboards.set_layout_screen(
+        socket.assigns.dashboard,
+        socket.assigns.active_layout,
+        min_width,
+        width
       )
     )
   end
@@ -1148,4 +1189,14 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
   end
 
   defp to_i(_v), do: 0
+
+  # A px field: nil when blank or unreadable.
+  defp blank_px(v) when is_binary(v) do
+    case Integer.parse(String.trim(v)) do
+      {n, _} when n >= 0 -> n
+      _ -> nil
+    end
+  end
+
+  defp blank_px(_v), do: nil
 end

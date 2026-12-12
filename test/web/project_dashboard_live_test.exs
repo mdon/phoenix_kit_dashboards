@@ -139,6 +139,30 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       {:ok, dashboard: dashboard, viewer: user_fixture()}
     end
 
+    test "a pixel board has no size picker (it has no sizes)", %{conn: conn, viewer: viewer} do
+      {:ok, d} =
+        Dashboards.create(%{title: "Canvas", scope: "system", config: %{"type" => "pixel"}})
+
+      {:ok, d} = Dashboards.add_widget(d, "core.note")
+      {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => d.uuid}, user: viewer)
+
+      refute html =~ "select_layout"
+    end
+
+    test "on the auto board a widget is drawn with the first size's view",
+         %{conn: conn, dashboard: dashboard, viewer: viewer} do
+      {:ok, d} = Dashboards.add_widget(dashboard, "core.clock")
+      clock = List.last(d.layout)["id"]
+      {:ok, d} = Dashboards.set_layout_view(d, clock, "phone", "analog")
+      {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => d.uuid}, user: viewer)
+
+      # Phone's view is analog, Computer's the default: the auto board (which
+      # is also what the refresh loop sends) shows Computer's.
+      refute html =~ ~r/class="pk-clock pk-clock--analog/
+      assert html =~ ~r/class="pk-clock pk-clock--normal/
+      assert PhoenixKitDashboards.Layouts.render_layout_id(d, "auto") == "l1"
+    end
+
     test "a placed board offers fullscreen, targeting ITS OWN fit container",
          %{conn: conn, dashboard: dashboard, viewer: viewer} do
       {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => dashboard.uuid}, user: viewer)
@@ -150,11 +174,17 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       assert html =~ ~s(id="pk-projtab-fullscreen-btn")
     end
 
-    test "one layout means no layout picker",
+    test "the screen picks the size by default; each size can be chosen",
          %{conn: conn, dashboard: dashboard, viewer: viewer} do
       {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => dashboard.uuid}, user: viewer)
 
-      refute html =~ "select_layout"
+      assert html =~ "select_layout"
+      assert html =~ ~s(value="auto" selected)
+      assert html =~ "Fits the screen"
+      # Every size's cells ride on the cards; the board's width picks one.
+      assert html =~ "@container pkboard (min-width: 640px)"
+      assert html =~ "@container pkboard (min-width: 1024px)"
+      assert html =~ "--pk-c0:"
     end
 
     test "several layouts are switchable, and the choice survives a live update",
@@ -188,7 +218,7 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       |> element("form[phx-change=select_layout]")
       |> render_change(%{"layout" => "nope"})
 
-      assert render(view) =~ ~s(value="l1" selected)
+      assert render(view) =~ ~s(value="auto" selected)
     end
   end
 
@@ -388,8 +418,9 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       {:ok, _view, html} = mount_tab(conn, %{"dashboard_uuid" => d.uuid})
 
       # The note's 10 rows, at a real 25px each — no spare drop rows when
-      # viewed, and no 80vh box around it.
-      assert html =~ "grid-template-rows: repeat(10, 25px)"
+      # viewed (rows are only as many as the widgets take), no 80vh box.
+      assert html =~ "grid-auto-rows: 25px"
+      assert html =~ "--pk-r2: 1 / span 10;"
       refute html =~ "vh, "
       refute html =~ ~s(class="flex flex-col overflow-hidden rounded-lg border border-base-200")
       refute html =~ "pk-widget-chrome"

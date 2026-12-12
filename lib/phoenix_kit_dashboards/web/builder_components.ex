@@ -21,6 +21,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   alias PhoenixKitDashboards.Dashboards
   alias PhoenixKitDashboards.Lattice
   alias PhoenixKitDashboards.Layout
+  alias PhoenixKitDashboards.Layouts
   alias PhoenixKitDashboards.Registry
   alias PhoenixKitDashboards.Schemas.Dashboard
   alias PhoenixKitDashboards.Sizing
@@ -112,7 +113,16 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   # the per-layout Columns/Rows + Show-grid controls on the right. Renaming
   # swaps the tab for an inline input (Enter commits, Esc/blur cancels).
   def layout_bar(assigns) do
-    assigns = assign(assigns, :entries, Dashboards.layouts(assigns.dashboard))
+    entries = Dashboards.layouts(assigns.dashboard)
+    entry = Enum.find(entries, hd(entries), &(&1["id"] == assigns.active_layout))
+    source_id = Layouts.source_id(assigns.dashboard, entry["id"])
+
+    assigns =
+      assign(assigns,
+        entries: entries,
+        entry: entry,
+        source: source_id && Enum.find(entries, &(&1["id"] == source_id))
+      )
 
     ~H"""
     <div class="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-1.5">
@@ -154,9 +164,10 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
               "btn btn-xs max-w-40 shrink-0",
               if(@active_layout == entry["id"], do: "btn-primary", else: "btn-ghost")
             ]}
-            title={"#{entry["name"]} · #{ngettext("%{count} column", "%{count} columns", entry["cols"])}"}
+            title={layout_title(entry)}
           >
-            <span class="truncate">{entry["name"]}</span>
+            <.icon name={layout_icon(entry)} class="h-3.5 w-3.5 shrink-0" />
+            <span class="truncate">{layout_label(entry)}</span>
           </button>
         <% end %>
 
@@ -165,8 +176,8 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
           type="button"
           phx-click="add_layout"
           class="btn btn-ghost btn-xs btn-square shrink-0"
-          title={gettext("Add a layout (copies the current one)")}
-          aria-label={gettext("Add layout")}
+          title={gettext("Add a size, such as a wall TV (copies the current one)")}
+          aria-label={gettext("Add a size")}
         >
           <.icon name="hero-plus" class="w-3.5 h-3.5" />
         </button>
@@ -243,8 +254,84 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
               "The board always fills the width; more columns give finer steps for placing widgets."
             )}
           </p>
+
+          <div class="divider my-1"></div>
+
+          <div class="px-1 pb-1.5 text-xs font-medium text-base-content/50">
+            {gettext("Screens")}
+          </div>
+          <form id="grid-screen" phx-change="set_screen" class="flex flex-col gap-2 px-1">
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="auto"
+                value="true"
+                class="checkbox checkbox-xs"
+                checked={is_integer(@entry["min_width"])}
+              />
+              {gettext("Show automatically")}
+            </label>
+            <label :if={is_integer(@entry["min_width"])} class="flex items-center gap-2 text-sm">
+              <span class="grow">{gettext("on screens from")}</span>
+              <input
+                type="number"
+                name="min_width"
+                value={@entry["min_width"]}
+                min="0"
+                max="10000"
+                step="10"
+                class="input input-sm w-20 text-center tabular-nums"
+              /> px
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <span class="grow">{gettext("Preview width")}</span>
+              <input
+                type="number"
+                name="width"
+                value={@entry["width"]}
+                min="0"
+                max="10000"
+                step="10"
+                placeholder={gettext("full")}
+                class="input input-sm w-20 text-center tabular-nums"
+              /> px
+            </label>
+          </form>
+          <p class="px-1 pt-1.5 text-xs text-base-content/50">
+            {gettext(
+              "Each screen gets the widest size that fits it. A size not shown automatically appears only when someone picks it or opens its link."
+            )}
+          </p>
+
+          <ul :if={@source} class="menu mt-1 p-0">
+            <li>
+              <button
+                type="button"
+                phx-click="reset_layout"
+                data-confirm={
+                  gettext("Replace this size's arrangement with one made from %{name}?",
+                    name: layout_label(@source)
+                  )
+                }
+              >
+                <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
+                {gettext("Reset from %{name}", name: layout_label(@source))}
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
+
+      <button
+        :if={not @readonly}
+        type="button"
+        phx-click="tidy_layout"
+        class="btn btn-ghost btn-xs shrink-0"
+        title={gettext("Move every widget up as far as it goes, closing the gaps")}
+      >
+        <.icon name="hero-bars-arrow-up" class="w-3.5 h-3.5" />
+        {gettext("Tidy up")}
+      </button>
 
       <div class="ml-auto flex items-center gap-3">
         <label class="flex cursor-pointer items-center gap-1.5">
@@ -293,10 +380,12 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   attr(:id_prefix, :string, default: "")
   attr(:context, :map, default: %{})
 
+  def grid_mode(%{active_layout: "auto"} = assigns), do: auto_grid(assigns)
+
   def grid_mode(assigns) do
     entry =
       Dashboards.get_layout(assigns.dashboard, assigns.active_layout) ||
-        %{"name" => "Layout", "cols" => 64, "rows" => 36}
+        Layouts.default_layout()
 
     items = Dashboards.resolve_items(assigns.dashboard, assigns.active_layout)
 
@@ -320,7 +409,10 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
         items: items,
         cols: entry["cols"],
         rows_shown: rows_shown,
-        layout_name: entry["name"]
+        layout_name: layout_label(entry),
+        # The builder shows a size at its own width (Phone at 390px), so what
+        # is arranged there is what a phone shows.
+        preview_width: entry["width"]
       )
 
     ~H"""
@@ -352,26 +444,15 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
               else: gettext("Add widgets from the panel on the right.")}
           </p>
         </div>
-        <%!-- One column on a phone-width board, in reading order (the DOM is
-        already in reading order), each widget keeping its height. --%>
-        <style nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}>
-          @container pkboard (max-width: 639px) {
-            .pk-grid {
-              grid-template-columns: minmax(0, 1fr) !important;
-              grid-template-rows: none !important;
-            }
-            .pk-grid > .sortable-item {
-              grid-column: 1 / -1 !important;
-              grid-row: auto / span var(--pk-h, 8) !important;
-            }
-          }
-        </style>
         <%!-- The widget components' CSS (frame, live time, the clock). --%>
         <PhoenixKitDashboards.Components.kit_styles />
-        <div class={[
-          "pk-board [container-name:pkboard] [container-type:inline-size]",
-          not @readonly && "rounded-lg bg-base-100 shadow-sm ring-1 ring-base-content/15"
-        ]}>
+        <div
+          class={[
+            "pk-board mx-auto [container-name:pkboard] [container-type:inline-size]",
+            not @readonly && "rounded-lg bg-base-100 shadow-sm ring-1 ring-base-content/15"
+          ]}
+          style={@preview_width && "max-width: #{@preview_width}px;"}
+        >
           <div
             id={"#{@id_prefix}dashboard-grid"}
             phx-hook={!@readonly && "DashboardGridDrag"}
@@ -400,12 +481,166 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
           class="pk-grid-caption pointer-events-none pt-1 text-center font-mono text-[11px] tracking-wide text-base-content/50"
         >
           {@layout_name} · {ngettext("%{count} column", "%{count} columns", @cols)} · {gettext(
-            "drop a widget anywhere; the others make room"
+            "a widget stays where you drop it; what it lands on moves down"
           )}
         </div>
       </div>
     </div>
     """
+  end
+
+  # A viewer's board in "auto": every size's arrangement at once, and the
+  # BROWSER shows the one that fits — a container query on the board's own
+  # width picks the widest size whose `min_width` it reaches. Each card
+  # carries its cell on every size as CSS variables (`--pk-c<i>` column,
+  # `--pk-r<i>` row, `--pk-d<i>` hidden); the rules below choose `<i>`. So
+  # the board opens instantly with no detection, follows a resized window or
+  # a turned iPad live, and works without JavaScript. The DOM (and so the
+  # reading order of assistive tech) follows the narrowest size.
+  defp auto_grid(assigns) do
+    dashboard = assigns.dashboard
+
+    sizes =
+      case Layouts.auto_layouts(dashboard) do
+        [] -> [hd(Dashboards.layouts(dashboard))]
+        autos -> autos
+      end
+
+    cells =
+      Enum.map(sizes, fn size ->
+        dashboard
+        |> Dashboards.resolve_items(size["id"])
+        |> Map.new(fn {i, p} -> {i["id"], p} end)
+      end)
+
+    # The DOM follows the narrowest size (the reading order of a phone and of
+    # assistive tech); each widget is drawn with the first size's placement
+    # (its view and size) — the same one the refresh loop sends.
+    [base_id | _] = Enum.map(sizes, & &1["id"])
+    lead_id = Layouts.render_layout_id(dashboard, "auto")
+
+    lead =
+      dashboard |> Dashboards.resolve_items(lead_id) |> Map.new(fn {i, p} -> {i["id"], p} end)
+
+    items =
+      dashboard
+      |> Dashboards.resolve_items(base_id)
+      |> Enum.map(fn {inst, p} -> {inst, Map.get(lead, inst["id"], p)} end)
+
+    grid_id = "#{assigns.id_prefix}dashboard-grid"
+
+    vars =
+      Map.new(items, fn {inst, _p} ->
+        {inst["id"],
+         cells
+         |> Enum.with_index()
+         |> Enum.map_join(" ", fn {by_id, i} -> auto_cell_vars(by_id[inst["id"]], i) end)}
+      end)
+
+    assigns =
+      assign(assigns,
+        items: items,
+        vars: vars,
+        grid_id: grid_id,
+        base_id: lead_id,
+        css: auto_css(grid_id, sizes)
+      )
+
+    ~H"""
+    <div class={["flex flex-col", @fill && "min-h-0 flex-1"]}>
+      <div
+        id={"#{@id_prefix}dashboard-grid-fit"}
+        phx-hook="DashboardGridFit"
+        class={["pk-board-pane relative overflow-y-auto", @fill && "flex-1"]}
+      >
+        <div
+          :if={@empty}
+          class="pk-empty-hint pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-base-content/40"
+        >
+          <.icon name="hero-squares-plus" class="w-12 h-12" />
+          <p class="mt-2">{gettext("This dashboard has no widgets yet.")}</p>
+        </div>
+        <style nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}>
+          <%= Phoenix.HTML.raw(@css) %>
+        </style>
+        <PhoenixKitDashboards.Components.kit_styles />
+        <div class="pk-board [container-name:pkboard] [container-type:inline-size]">
+          <div
+            id={@grid_id}
+            data-row-px={Lattice.cell()}
+            class="pk-grid relative grid w-full content-start"
+            style={"grid-auto-rows: #{Lattice.cell()}px;#{if @empty, do: " min-height: #{8 * Lattice.cell()}px;"}"}
+          >
+            <.widget_card
+              :for={{inst, placement} <- @items}
+              inst={inst}
+              placement={Map.put(placement, "hidden", false)}
+              scope={@scope}
+              mode="grid"
+              active_layout={@base_id}
+              readonly
+              id_prefix={@id_prefix}
+              context={@context}
+              auto_vars={@vars[inst["id"]]}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp auto_cell_vars(nil, i), do: "--pk-d#{i}: none;"
+
+  defp auto_cell_vars(p, i) do
+    w = max(Lattice.to_int(p["w"], 1), 1)
+    h = max(Lattice.to_int(p["h"], 1), 1)
+    hidden = if p["hidden"] == true, do: " --pk-d#{i}: none;", else: ""
+
+    "--pk-c#{i}: #{p["x"] + 1} / span #{w}; --pk-r#{i}: #{p["y"] + 1} / span #{h};" <> hidden
+  end
+
+  # The narrowest size applies below every breakpoint; each wider one from
+  # its own `min_width` up (later rules win).
+  @doc false
+  def auto_css(grid_id, sizes) do
+    sizes
+    |> Enum.with_index()
+    |> Enum.map_join("\n", fn {size, i} ->
+      rules =
+        "##{grid_id} { grid-template-columns: repeat(#{size["cols"]}, minmax(0, 1fr)); } " <>
+          "##{grid_id} > .sortable-item { grid-column: var(--pk-c#{i}); " <>
+          "grid-row: var(--pk-r#{i}); display: var(--pk-d#{i}, flex); }"
+
+      if i == 0,
+        do: rules,
+        else: "@container pkboard (min-width: #{size["min_width"]}px) { #{rules} }"
+    end)
+  end
+
+  # A size's name, translated when it is one of the defaults.
+  @doc false
+  def layout_label(%{"name" => "Computer"}), do: gettext("Computer")
+  def layout_label(%{"name" => "iPad"}), do: gettext("iPad")
+  def layout_label(%{"name" => "Phone"}), do: gettext("Phone")
+  def layout_label(%{"name" => name}), do: name
+
+  defp layout_icon(%{"id" => "l1"}), do: "hero-computer-desktop"
+  defp layout_icon(%{"id" => "tablet"}), do: "hero-device-tablet"
+  defp layout_icon(%{"id" => "phone"}), do: "hero-device-phone-mobile"
+  defp layout_icon(_entry), do: "hero-tv"
+
+  defp layout_title(entry) do
+    cols = ngettext("%{count} column", "%{count} columns", entry["cols"])
+
+    screen =
+      case entry["min_width"] do
+        0 -> gettext("shown on the narrowest screens")
+        n when is_integer(n) -> gettext("shown on screens from %{px}px", px: n)
+        nil -> gettext("shown only when chosen")
+      end
+
+    "#{layout_label(entry)} · #{cols} · #{screen}"
   end
 
   # The board's column template and real-px rows, plus (optionally) the cell
@@ -503,6 +738,8 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   attr(:readonly, :boolean, default: false)
   attr(:id_prefix, :string, default: "")
   attr(:context, :map, default: %{})
+  # A viewer's "auto" board: the card's cell on every size, as CSS variables.
+  attr(:auto_vars, :string, default: nil)
 
   def widget_card(assigns) do
     widget = Registry.get(assigns.inst["widget_key"])
@@ -542,7 +779,13 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       data-max-w={@limits.max_w}
       data-min-h={@limits.min_h}
       data-max-h={@limits.max_h}
-      style={if @mode == "free", do: free_placement_style(@inst), else: grid_area_style(@placement)}
+      style={
+        cond do
+          @mode == "free" -> free_placement_style(@inst)
+          @auto_vars -> @auto_vars <> " --pk-h: #{@limits.h};"
+          true -> grid_area_style(@placement)
+        end
+      }
     >
       <%!-- Editing: a small pill of controls in the top-right corner, shown
       on hover or keyboard focus (always on a touch screen). It sits OVER the

@@ -50,8 +50,9 @@ personal / system / role.
   sub-tabs by parent id with no ownership check, so this module *could* inject
   a tab anywhere; declaring a slot is the consent, and nothing appears without
   one.
-- **No viewport/tier detection** — a grid dashboard opens on its first named
-  layout, not on a layout picked from the device width.
+- **No device detection in code** — a viewer's grid board shows the size
+  (Computer / iPad / Phone / custom) that fits it through CSS container
+  queries alone; nothing measures the screen and nothing waits to render.
 
 ## Commands
 
@@ -408,7 +409,7 @@ made this way and the worked example.
    `--color-primary`): light and dark both work with nothing extra.
 4. **The bar:** it reads well in every box on the kit page
    (`dashboards/kit`, `Web.KitLive`: tiny 96×56 to wall 640×400, light and
-   dark), on a board, and in the phone's one column. Add the widget to the
+   dark), on a board, and on the Phone size. Add the widget to the
    kit page (`KitLive.samples/0`: a widget, a view and its settings);
    take before/after
    screenshots there. The kit page drops the admin `max-w-5xl` container on
@@ -493,8 +494,10 @@ title-derived slug with `-N` suffixes, retrying on a concurrent insert.
   — geometry is embedded per widget so add/remove is atomic. The `"bp"` key name
   is kept for back-compat but is keyed by **layout id**, not a breakpoint.
 - `config` holds dashboard-level state: `"type"` (`"grid"` | `"pixel"`, fixed at
-  creation), the ordered `"layouts"` list (`[%{"id","name","cols","rows"}]`), and
-  `"rev"`.
+  creation), the ordered `"layouts"` list — screen sizes,
+  `[%{"id","name","cols","rows","min_width","width"}]` (`Layouts`) — the
+  `"sizes"` flag marking that list as sized (a list without it is adopted in
+  memory), and `"rev"`.
 - `config["rev"]` is a monotonic counter used as an **optimistic lock**: a write
   lands only if `rev` is unchanged (compare-and-swap, so no migration). A losing
   writer gets `{:error, :stale}` and re-syncs instead of clobbering the winner.
@@ -618,7 +621,7 @@ like flakiness. `PGPOOL` bounds the pool (default
 
 | Feature | Invariant that must hold | Guide |
 |---|---|---|
-| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (push + compact, no holes), and the JS preview runs the same `settle` against the same cases (`test/js/settle_cases.json`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/layout-model.md`](dev_docs/guides/layout-model.md) |
+| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (free placement: what a widget lands on moves down, nothing moves up; Tidy up is `Grid.pack_up/2`), and the JS preview runs the same `settle`/`packUp` against the same cases (`test/js/settle_cases.json`); layouts are screen sizes (Computer, iPad, Phone, custom), a viewer's board picks one by its width in CSS, and an unarranged size is derived from Computer; hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/layout-model.md`](dev_docs/guides/layout-model.md) |
 
 ## Versioning & releases
 

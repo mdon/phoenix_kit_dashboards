@@ -22,8 +22,10 @@ defmodule PhoenixKitDashboards.Schemas.Dashboard do
   (see `PhoenixKitDashboards.Lattice` for the 25px screenful lattice). Pixel
   dashboards use `pixel` (absolute px + z-order). The `config` JSONB column
   holds dashboard-level state: `"type"` (`"grid"` | `"pixel"`, fixed at
-  creation) and the ordered `"layouts"` list
-  (`[%{"id", "name", "cols", "rows"}]`).
+  creation), the ordered `"layouts"` list — screen sizes,
+  `[%{"id", "name", "cols", "rows", "min_width", "width"}]` (see
+  `PhoenixKitDashboards.Layouts`) — and `"sizes"`, the flag marking that list
+  as sized.
 
   ## Scope
 

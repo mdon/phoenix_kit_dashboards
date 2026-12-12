@@ -1,6 +1,7 @@
 [
   {
-    "name": "holes close: everything floats up",
+    "name": "tidy up: holes close, everything floats up",
+    "fn": "pack_up",
     "cols": 12,
     "pinned": null,
     "items": [
@@ -51,7 +52,98 @@
     ]
   },
   {
-    "name": "drag up onto a neighbour: they swap",
+    "name": "free placement: gaps the owner left stay",
+    "fn": "settle",
+    "cols": 12,
+    "pinned": null,
+    "items": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 3,
+        "w": 6,
+        "h": 4
+      },
+      {
+        "id": "b",
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 2
+      },
+      {
+        "id": "c",
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 3
+      }
+    ],
+    "expect": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 3,
+        "w": 6,
+        "h": 4
+      },
+      {
+        "id": "b",
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 2
+      },
+      {
+        "id": "c",
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 3
+      }
+    ]
+  },
+  {
+    "name": "a widget dropped low stays there (Max, 2026-12-12: the bottom-left clock)",
+    "fn": "settle",
+    "cols": 12,
+    "pinned": "clock",
+    "items": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      {
+        "id": "clock",
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    ],
+    "expect": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6
+      },
+      {
+        "id": "clock",
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    ]
+  },
+  {
+    "name": "drag up onto a neighbour: the neighbour moves below",
+    "fn": "settle",
     "cols": 12,
     "pinned": "b",
     "items": [
@@ -88,7 +180,8 @@
     ]
   },
   {
-    "name": "drag down past a neighbour: the neighbour goes above",
+    "name": "drag down onto a neighbour: the neighbour moves below, the old spot stays empty",
+    "fn": "settle",
     "cols": 12,
     "pinned": "a",
     "items": [
@@ -118,14 +211,15 @@
       {
         "id": "b",
         "x": 0,
-        "y": 0,
+        "y": 10,
         "w": 6,
         "h": 5
       }
     ]
   },
   {
-    "name": "a small move down does not swap",
+    "name": "a small move down pushes the widget it now covers",
+    "fn": "settle",
     "cols": 12,
     "pinned": "a",
     "items": [
@@ -148,14 +242,14 @@
       {
         "id": "a",
         "x": 0,
-        "y": 0,
+        "y": 3,
         "w": 6,
         "h": 5
       },
       {
         "id": "b",
         "x": 0,
-        "y": 5,
+        "y": 8,
         "w": 6,
         "h": 5
       }
@@ -163,6 +257,7 @@
   },
   {
     "name": "dropping onto a wide widget pushes it and what is under it down",
+    "fn": "settle",
     "cols": 12,
     "pinned": "n",
     "items": [
@@ -214,6 +309,7 @@
   },
   {
     "name": "side by side widgets do not disturb each other",
+    "fn": "settle",
     "cols": 12,
     "pinned": "a",
     "items": [
@@ -265,6 +361,7 @@
   },
   {
     "name": "a resize that grows pushes the widget below",
+    "fn": "settle",
     "cols": 12,
     "pinned": "a",
     "items": [
@@ -301,7 +398,46 @@
     ]
   },
   {
+    "name": "a shrink leaves the widget below where it is",
+    "fn": "settle",
+    "cols": 12,
+    "pinned": "a",
+    "items": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      {
+        "id": "b",
+        "x": 4,
+        "y": 7,
+        "w": 8,
+        "h": 3
+      }
+    ],
+    "expect": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      {
+        "id": "b",
+        "x": 4,
+        "y": 7,
+        "w": 8,
+        "h": 3
+      }
+    ]
+  },
+  {
     "name": "spans and positions are clamped into the columns",
+    "fn": "settle",
     "cols": 10,
     "pinned": null,
     "items": [
@@ -338,7 +474,8 @@
     ]
   },
   {
-    "name": "ties in reading order break by id",
+    "name": "tidy up: ties in reading order break by id",
+    "fn": "pack_up",
     "cols": 8,
     "pinned": null,
     "items": [
@@ -375,7 +512,46 @@
     ]
   },
   {
+    "name": "ties in reading order break by id: the later one moves down",
+    "fn": "settle",
+    "cols": 8,
+    "pinned": null,
+    "items": [
+      {
+        "id": "z",
+        "x": 0,
+        "y": 2,
+        "w": 8,
+        "h": 2
+      },
+      {
+        "id": "m",
+        "x": 0,
+        "y": 2,
+        "w": 8,
+        "h": 2
+      }
+    ],
+    "expect": [
+      {
+        "id": "z",
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 2
+      },
+      {
+        "id": "m",
+        "x": 0,
+        "y": 2,
+        "w": 8,
+        "h": 2
+      }
+    ]
+  },
+  {
     "name": "a stack taller than 640 rows never runs out of rows (codex, 2026-12-01)",
+    "fn": "settle",
     "cols": 4,
     "pinned": null,
     "items": [
@@ -665,6 +841,7 @@
   },
   {
     "name": "duplicate ids each keep their own cell",
+    "fn": "settle",
     "cols": 4,
     "pinned": null,
     "items": [
