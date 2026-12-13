@@ -46,7 +46,7 @@ defmodule PhoenixKitDashboards.Layouts do
     "id" => "tablet",
     "name" => "iPad",
     "cols" => 32,
-    "rows" => 36,
+    "rows" => 44,
     "min_width" => 640,
     "width" => 820
   }
@@ -54,7 +54,7 @@ defmodule PhoenixKitDashboards.Layouts do
     "id" => "phone",
     "name" => "Phone",
     "cols" => 16,
-    "rows" => 36,
+    "rows" => 30,
     "min_width" => 0,
     "width" => 390
   }

@@ -187,13 +187,23 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       [%{"id" => note}] = dashboard.layout
       {:ok, dashboard} = Dashboards.resize_widget(dashboard, note, "l1", 16, 20)
 
-      {:ok, _view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
+      {:ok, view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
-      # 20 rows of widget + 8 spare rows to drop into, 25px each, columns
-      # dividing the width; no scaled artboard.
+      # The size's own height (Computer: 36 rows of 25px), not the widget's
+      # extent plus a growing band; columns divide the width.
       assert html =~ ~s(data-row-px="25")
       assert html =~ "grid-template-columns: repeat(64, minmax(0, 1fr))"
-      assert html =~ "grid-template-rows: repeat(28, 25px)"
+      assert html =~ "grid-template-rows: repeat(36, 25px)"
+
+      # A drop low on the board does not make it taller (Max, 2026-12-13).
+      html = render_hook(view, "move_widget_grid", %{"id" => note, "x" => 0, "y" => 16})
+      assert html =~ "grid-template-rows: repeat(36, 25px)"
+
+      # Rows is a setting; a widget already lower keeps the board that tall.
+      html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "48"})
+      assert html =~ "grid-template-rows: repeat(48, 25px)"
+      html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "10"})
+      assert html =~ "grid-template-rows: repeat(36, 25px)"
       refute html =~ "pk-grid-scale-canvas"
 
       # The phone is its own size now (a tab), not a one-column stack.
