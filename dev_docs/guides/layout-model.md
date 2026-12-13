@@ -12,12 +12,15 @@ at its placement's explicit cells (`grid-column/-row: <x+1> / span <w>`) on the
 active layout. The board **fills its pane's width** (the layout's `cols` divide
 it) and every **row is a real 25px** (`Lattice.cell/0`; `grid-template-rows:
 repeat(N, 25px)` plus `grid-auto-rows`), so the board **grows downward** and the
-page — or the builder's pane — scrolls; nothing is scaled. A widget's `size` is
-therefore true: `h` rows are `h * 25`px on every screen, which is what lets a
+page — or the builder's pane — scrolls; nothing is scaled. In the builder
+the board is the size's own height (its `rows`: Computer 36, iPad 44, Phone 30,
+editable beside the columns) and keeps it while you drag, drop and resize —
+those stop at its bottom edge; only a widget already lower makes it taller
+(Max, 2026-12-13: it grew under every low drop). A widget's `size` is
+true: `h` rows are `h * 25`px on every screen, which is what lets a
 list widget count the rows that fit (2026-12-01: under the old fixed-screen
 artboard the board shrank on a laptop, the widgets' row math assumed 25px, and
-lists were cut mid-row). In the builder the board shows a few spare rows under
-the lowest widget (`@spare_rows`) as the drop area, the dot guides are on by
+lists were cut mid-row). In the builder the dot guides are on by
 default, and the board has a visible edge; a viewer gets exactly the widgets'
 rows. The builder previews each size at its own width (`width`: iPad 820px,
 Phone 390px). It renders and is readable **without any JavaScript**, and every

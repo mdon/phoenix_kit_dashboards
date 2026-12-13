@@ -32,10 +32,8 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   @free_min_px Lattice.free_min_px()
   @free_max_px Lattice.free_max_px()
 
-  # Edit mode: empty rows kept under the lowest widget as the drop area, and
-  # the least an (almost) empty board shows, so it reads as a field to fill.
+  # A viewer's empty board: room for the "no widgets yet" hint.
   @spare_rows 8
-  @empty_board_rows 24
 
   # Mode-aware grid. "grid" is explicit cell placement (x/y anchor + w/h span,
   # DashboardGridDrag); "free" is exact-px placement (DashboardFreeDrag,
@@ -226,32 +224,38 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
 
           <div class="divider my-1"></div>
 
-          <%!-- Only the columns are a setting now: the board fills the width
-          (columns divide it) and grows downward (rows are a real 25px each),
-          so there is no screen size to match and no row count to choose.
-          The stored rows ride along unchanged for the set_dims handler. --%>
-          <div class="px-1 pb-1.5 text-xs font-medium text-base-content/50">
-            {gettext("Columns")}
-          </div>
-          <form id="grid-dims" phx-change="set_dims" class="flex items-center gap-2 px-1">
+          <%!-- The board fills the width (columns divide it); its height is
+          the size's rows, 25px each — the editor's board stays that tall
+          while you work and only a widget already lower makes it taller. --%>
+          <form id="grid-dims" phx-change="set_dims" class="grid grid-cols-2 gap-x-2 gap-y-1 px-1">
+            <label class="text-xs font-medium text-base-content/50" for="grid-dims-cols">
+              {gettext("Columns")}
+            </label>
+            <label class="text-xs font-medium text-base-content/50" for="grid-dims-rows">
+              {gettext("Rows")}
+            </label>
             <input
+              id="grid-dims-cols"
               type="number"
               name="cols"
               value={Dashboards.grid_cols(@dashboard, @active_layout)}
               min={Lattice.min_dim()}
               max={Lattice.max_dim()}
-              class="input input-sm w-20 text-center tabular-nums"
-              aria-label={gettext("Columns")}
+              class="input input-sm w-full text-center tabular-nums"
             />
             <input
-              type="hidden"
+              id="grid-dims-rows"
+              type="number"
               name="rows"
               value={Dashboards.grid_rows(@dashboard, @active_layout)}
+              min={Lattice.min_dim()}
+              max={Lattice.max_dim()}
+              class="input input-sm w-full text-center tabular-nums"
             />
           </form>
           <p class="px-1 pt-1.5 text-xs text-base-content/50">
             {gettext(
-              "The board always fills the width; more columns give finer steps for placing widgets."
+              "The board always fills the width; more columns give finer steps for placing widgets. Each row is 25px; the board is that tall while you edit."
             )}
           </p>
 
@@ -394,11 +398,13 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       |> Enum.map(fn {_i, p} -> p["y"] + max(Lattice.to_int(p["h"], 1), 1) end)
       |> Enum.max(fn -> 0 end)
 
-    # Edit mode keeps a band of empty rows under the lowest widget as the drop
-    # area (and fills an empty board's pane); a viewer gets exactly the widgets.
+    # Edit mode shows the size's own height (its `rows`: a screenful, 25px
+    # each) and keeps it while you drag — it grows only if widgets already
+    # reach lower (Max, 2026-12-13: the board grew under every low drop). A
+    # viewer gets exactly the widgets.
     rows_shown =
       cond do
-        not assigns.readonly -> max(extent + @spare_rows, @empty_board_rows)
+        not assigns.readonly -> max(entry["rows"] || 36, extent)
         # Room for the "no widgets yet" hint.
         extent == 0 -> @spare_rows
         true -> extent

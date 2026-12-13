@@ -753,8 +753,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       var maxW = Math.min(this.maxW, room);
       var minW = Math.min(this.minW, room);
       var w = Math.max(minW, Math.min(maxW, Math.round((wpx + this.gapX) / this.strideX)));
-      // The server caps a height at the grid's 160 rows too.
-      var maxH = Math.min(this.maxH, 160);
+      // Not past the board's bottom (it keeps its height while you resize).
+      var room = isNaN(this.gridY) ? 160 : Math.max(this.maxRows() - this.gridY, 1);
+      var maxH = Math.min(this.maxH, 160, room);
       var h = Math.max(Math.min(this.minH, maxH), Math.min(maxH, Math.round((hpx + this.gapY) / this.strideY)));
       return { w: w, h: h };
     },
@@ -1224,8 +1225,9 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
       var tx = Math.round(cssLeft / this.m.strideX);
       var ty = Math.round(cssTop / this.m.strideY);
       tx = Math.max(0, Math.min(this.m.cols - this.w, tx));
-      // Mirror the server's row cap (Grid.max_rows).
-      ty = Math.max(0, Math.min(160 - this.h, ty));
+      // Inside the board: it keeps its height while you drag (the size's
+      // rows, or lower if a widget already is).
+      ty = Math.max(0, Math.min(Math.max(this.m.maxRows, this.h) - this.h, ty));
 
       if (tx === this.target.x && ty === this.target.y && this.previewed) return;
       this.target = { x: tx, y: ty };
@@ -1535,7 +1537,7 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
         var tx = Math.floor((ev.clientX - rect.left) / this.m.scaleX / this.m.strideX);
         var ty = Math.floor((ev.clientY - rect.top) / this.m.scaleY / this.m.strideY);
         tx = Math.max(0, Math.min(this.m.cols - this.w, tx));
-        ty = Math.max(0, Math.min(160 - this.h, ty));
+        ty = Math.max(0, Math.min(Math.max(this.m.maxRows, this.h) - this.h, ty));
         if (!this.target || this.target.x !== tx || this.target.y !== ty) {
           this.target = { x: tx, y: ty };
           var items = this.cards.map(function (c) {
