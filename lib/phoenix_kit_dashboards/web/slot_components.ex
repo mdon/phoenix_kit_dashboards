@@ -143,7 +143,7 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
         id={"#{@id_prefix}board-menu"}
         label={gettext("Dashboard actions")}
         trigger_size="sm"
-        class="shrink-0"
+        class="-mr-2 shrink-0"
       >
         <.table_row_menu_link
           :if={@can_edit?}
