@@ -1472,10 +1472,10 @@ defmodule PhoenixKitDashboards.Dashboards do
   # A size not (yet) arranged for these widgets takes them from its source
   # layout (Computer, normally): in the source's reading order, each width
   # scaled to this layout's columns (never under the widget's minimum, never
-  # over the board), the height kept, packed BELOW everything already
+  # over the board), the height kept, flowed into full-width rows BELOW everything already
   # arranged here — so a widget added on another size appears at the bottom,
   # and a size nobody arranged reads like a narrower copy of the source.
-  defp derive_from(dashboard, source, unplaced, placed, layout_id, cols, rows) do
+  defp derive_from(dashboard, source, unplaced, placed, layout_id, cols, _rows) do
     src_cols = grid_cols(dashboard, source)
 
     src =
@@ -1484,7 +1484,6 @@ defmodule PhoenixKitDashboards.Dashboards do
       |> Map.new(fn {item, p} -> {item["id"], p} end)
 
     floor = Grid.below_all(Enum.map(placed, fn {_i, p} -> p end))
-    blocker = if floor > 0, do: [%{"x" => 0, "y" => 0, "w" => cols, "h" => floor}], else: []
 
     sorted =
       unplaced
@@ -1494,15 +1493,80 @@ defmodule PhoenixKitDashboards.Dashboards do
         w = round(int(s["w"], 1) * cols / src_cols)
         w = w |> max(min(min.w, cols)) |> min(cols) |> max(1)
         h = s["h"] |> int(1) |> max(min.h)
-        {item, Map.merge(p, %{"w" => w, "h" => h, "hidden" => s["hidden"] == true}), s}
+
+        {item,
+         Map.merge(p, %{"w" => w, "h" => h, "hidden" => s["hidden"] == true, "min_w" => min.w}),
+         s}
       end)
       |> Enum.sort_by(fn {_item, p, s} -> {int(s["y"], 0), int(s["x"], 0), p["pos"]} end)
 
     sorted
     |> Enum.map(fn {_item, p, _s} -> p end)
-    |> Grid.pack(Enum.map(placed, fn {_i, p} -> p end) ++ blocker, cols, rows)
+    |> flow_rows(cols, floor, cols < src_cols)
+    |> Enum.map(&Map.delete(&1, "min_w"))
     |> then(&Enum.zip(sorted, &1))
     |> Enum.map(fn {{item, _p, _s}, p2} -> {item, p2} end)
+  end
+
+  # Lays the derived widgets out in rows, in order: a widget joins the row
+  # while it fits. A row is stretched to the board's width, its spare columns
+  # shared out from the left, when the next widget did not fit in it or what
+  # is left is narrower than any widget's minimum (`"min_w"`) — so no row ends
+  # in a gap nothing could use (Max, 2026-12-21: on a phone every widget sat
+  # 12 of 16 columns wide, on an iPad rows ended in a gap), while a small
+  # widget alone on a wide board keeps its size. The next row starts under
+  # the tallest widget of the last one. On a size narrower than its source
+  # (`fill_last?`, an iPad or a phone from Computer) the last row fills the
+  # width too. A hidden widget takes no room: it waits at the start of the
+  # row it falls in.
+  @doc false
+  def flow_rows(spans, cols, top \\ 0, fill_last? \\ false) do
+    {rows, current} = Enum.reduce(spans, {[], []}, &flow_into_row(&1, &2, cols))
+
+    narrowest =
+      spans
+      |> Enum.reject(&(&1["hidden"] == true))
+      |> Enum.map(&(&1["min_w"] || 1))
+      |> Enum.min(fn -> 1 end)
+
+    closed = length(rows)
+
+    (rows ++ [current])
+    |> Enum.with_index()
+    |> Enum.reject(fn {row, _i} -> row == [] end)
+    |> Enum.map_reduce(top, fn {row, i}, y ->
+      shown = Enum.reject(row, & &1["hidden"])
+      left = max(cols - Enum.sum(Enum.map(shown, & &1["w"])), 0)
+      spare = if i < closed or fill_last? or left < narrowest, do: left, else: 0
+      height = shown |> Enum.map(& &1["h"]) |> Enum.max(fn -> 0 end)
+      {place_row(row, y, spare, max(length(shown), 1), cols), y + height}
+    end)
+    |> elem(0)
+    |> List.flatten()
+  end
+
+  defp flow_into_row(%{"hidden" => true} = p, {rows, row}, _cols), do: {rows, row ++ [p]}
+
+  defp flow_into_row(p, {rows, row}, cols) do
+    used = row |> Enum.reject(& &1["hidden"]) |> Enum.map(& &1["w"]) |> Enum.sum()
+    if row == [] or used + p["w"] <= cols, do: {rows, row ++ [p]}, else: {rows ++ [row], [p]}
+  end
+
+  # One row at `y`, left to right; `spare` columns shared out, one more to
+  # each of the first `rem(spare, n)`.
+  defp place_row(row, y, spare, n, cols) do
+    {placed, _x, _i} =
+      Enum.reduce(row, {[], 0, 0}, fn
+        %{"hidden" => true} = p, {acc, x, i} ->
+          {[Map.merge(p, %{"x" => 0, "y" => y}) | acc], x, i}
+
+        p, {acc, x, i} ->
+          extra = div(spare, n) + if(i < rem(spare, n), do: 1, else: 0)
+          w = min(p["w"] + extra, cols)
+          {[Map.merge(p, %{"x" => x, "y" => y, "w" => w}) | acc], x + w, i + 1}
+      end)
+
+    Enum.reverse(placed)
   end
 
   # Resolved placements are the RENDER contract ("exactly what

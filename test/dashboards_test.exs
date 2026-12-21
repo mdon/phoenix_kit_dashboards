@@ -1105,8 +1105,9 @@ defmodule PhoenixKitDashboards.DashboardsTest do
     test "a size nobody arranged is derived from Computer; set_layout_screen sets when it shows",
          %{dashboard: d, id: id} do
       # The note is 10×2 on Computer's 64 columns: on the phone's 16 it is
-      # scaled (to 3) but never under the note's minimum width (8).
-      assert %{"x" => 0, "y" => 0, "w" => 8, "h" => h} =
+      # scaled (to 3), never under the note's minimum width (8), and as the
+      # last row of a narrower size it fills the width.
+      assert %{"x" => 0, "y" => 0, "w" => 16, "h" => h} =
                Dashboards.resolve_placement(d, id, "phone")
 
       assert h >= 2

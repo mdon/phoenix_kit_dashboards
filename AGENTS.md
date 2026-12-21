@@ -620,7 +620,7 @@ like flakiness. `PGPOOL` bounds the pool (default
 
 | Feature | Invariant that must hold | Guide |
 |---|---|---|
-| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (free placement: what a widget lands on moves down, nothing moves up; Tidy up is `Grid.pack_up/2`), and the JS preview runs the same `settle`/`packUp` against the same cases (`test/js/settle_cases.json`); layouts are screen sizes (Computer, iPad, Phone, custom), a viewer's board picks one by its width in CSS, and an unarranged size is derived from Computer; hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
+| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (free placement: what a widget lands on moves down, nothing moves up; Tidy up is `Grid.pack_up/2`), and the JS preview runs the same `settle`/`packUp` against the same cases (`test/js/settle_cases.json`); layouts are screen sizes (Computer, iPad, Phone, custom), a viewer's board picks one by its width in CSS, and an unarranged size is derived from Computer (widths scaled, flowed into rows that fill the width: `Dashboards.flow_rows/4`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
 
 ## Versioning & releases
 

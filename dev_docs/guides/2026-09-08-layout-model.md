@@ -49,8 +49,12 @@ resize or a turned iPad. A size with `min_width: nil` is shown only when chosen
 (the viewer's select, or `?layout=<id>` on a placed page). A size nobody has
 arranged is **derived** at render from `Layouts.source_id/2` (normally
 Computer): source reading order, widths scaled to its columns (never under the
-widget's minimum), heights kept, packed below anything already arranged there
-— so a widget added on one size appears at the bottom of the others. The first
+widget's minimum), heights kept, flowed into rows below anything already
+arranged there (`Dashboards.flow_rows/4`) — so a widget added on one size appears
+at the bottom of the others. A row is stretched to the full width when the next
+widget did not fit or its leftover is narrower than any widget, and on a size
+narrower than the source the last row is too: a phone gets one full-width widget
+per row, an iPad rows with no gap at the end. The first
 edit on a size pins the derived cells; **Reset from …**
 (`Dashboards.reset_layout/2`) forgets them again. A list stored before sizes
 (no `config["sizes"]`) reads as its first layout becoming Computer, the rest
