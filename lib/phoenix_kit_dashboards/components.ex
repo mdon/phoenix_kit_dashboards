@@ -30,6 +30,9 @@ defmodule PhoenixKitDashboards.Components do
       JavaScript; there is no server tick.
     * `dial/1` — an analog dial in any zone, its hands turned by CSS
       animation (no tick from anyone), optionally numbered.
+    * Figures and charts (`stat/1`, `bars/1`, `columns/1`, `line/1`,
+      `rows/1`) are in `PhoenixKitDashboards.Charts`; numbers in words in
+      `PhoenixKitDashboards.Format`.
     * `kit_styles/1` — the CSS the components (and the built-in widgets that
       use them) need, rendered once per board with the page's nonce.
 
@@ -769,6 +772,7 @@ defmodule PhoenixKitDashboards.Components do
         .pk-hand--s { display: none !important; }
       }
     </style>
+    <PhoenixKitDashboards.Charts.styles />
     """
   end
 end

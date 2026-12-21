@@ -393,6 +393,23 @@ made this way and the worked example.
   resolves zones (Intl carries the IANA database), so city zones work without
   a server time zone database. Unreadable values are `"local"`.
 
+- **`PhoenixKitDashboards.Charts`** (2026-12-21) — figures and charts for
+  data widgets: `stat/1` (a label, the number, a comparison coloured by
+  which way is good — `better: :up | :down | :none` — with the words always
+  beside the colour, a `note` holding the line when there is nothing to
+  compare with, an optional `short` value for narrow boxes and a `trend`
+  line), `bars/1` (horizontal, optionally segmented), `columns/1` (vertical,
+  optionally stacked, `minor` axis labels drop out when narrow), `line/1`
+  (one or two series, latest values in words, a screen-reader table) and
+  `rows/1` (a record list). Bars and columns are HTML; SVG only draws a
+  line's geometry, with no text inside it. Lengths travel as `--v` in
+  `style` attributes (allowed by a nonce-only CSP's `style-src-attr`).
+  Lists show whole rows only. The caller passes numbers for geometry and
+  strings for display; colours are theme names. Samples on the kit page.
+- **`PhoenixKitDashboards.Format`** — numbers in the viewer's language:
+  `number/3`, `money/3` (whole units, the symbol where the language puts
+  it), `compact/2` and `compact_money/3` (`€48k`, `48 tuh €`).
+
 **How a widget is built:**
 
 1. Data in `update/2`; markup from components. Render **every level of

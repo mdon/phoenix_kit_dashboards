@@ -16,6 +16,7 @@ defmodule PhoenixKitDashboards.Web.KitLive do
   use Gettext, backend: PhoenixKitDashboards.Gettext
 
   import PhoenixKitDashboards.Components
+  import PhoenixKitDashboards.Charts
 
   alias PhoenixKitDashboards.Web.Helpers
   alias PhoenixKitDashboards.Widgets.ClockWidget
@@ -192,6 +193,23 @@ defmodule PhoenixKitDashboards.Web.KitLive do
           </div>
         </section>
 
+        <section :for={{title, kind, data} <- chart_samples()} class="flex flex-col gap-2">
+          <h2 class="text-sm font-semibold">{title}</h2>
+          <div class="flex flex-wrap items-start gap-3">
+            <div :for={{name, w, h} <- @boxes} class="flex flex-col gap-1">
+              <div
+                class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm"
+                style={"width: #{w}px; height: #{h}px"}
+              >
+                <.frame id={"kit-chart-#{kind}-#{title}-#{name}"} label={data[:frame]}>
+                  <.chart_sample kind={kind} data={data} />
+                </.frame>
+              </div>
+              <span class="font-mono text-[11px] text-base-content/50">{name} · {w}×{h}</span>
+            </div>
+          </div>
+        </section>
+
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold">{gettext("Frame states")}</h2>
           <div class="flex flex-wrap gap-3">
@@ -211,6 +229,181 @@ defmodule PhoenixKitDashboards.Web.KitLive do
     </div>
     """
   end
+
+  # {title, kind, data} — every chart component, on made-up numbers.
+  defp chart_samples do
+    months = ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
+    intake = [38, 41, 45, 34, 28, 17, 30, 42, 60, 47, 29, 31]
+    done = [30, 35, 40, 43, 31, 22, 19, 33, 41, 52, 48, 35]
+
+    weeks =
+      for {l, a, b, tone} <- [
+            {"Overdue", 14, 1, :bad},
+            {"W52", 3, 0, nil},
+            {"W1", 16, 2, nil},
+            {"W2", 13, 2, nil},
+            {"W3", 9, 4, nil},
+            {"W4", 12, 0, nil},
+            {"W5", 4, 2, nil}
+          ] do
+        %{
+          key: l,
+          label: l,
+          tone: tone,
+          display: to_string(a + b),
+          segments: [
+            %{value: a, color: "success", label: "In progress"},
+            %{value: b, color: "secondary", label: "Eeltellimus tootmine"}
+          ]
+        }
+      end
+
+    [
+      {"stat · rising, up is good", :stat,
+       %{
+         label: "Handed over",
+         value: "48",
+         delta: 19,
+         better: :up,
+         delta_text: "19 more than last month",
+         trend: [22, 31, 29, 35, 30, 41, 38, 48]
+       }},
+      {"stat · rising, up is bad", :stat,
+       %{
+         label: "Overdue handovers",
+         value: "15",
+         delta: 3,
+         better: :down,
+         delta_text: "3 more than last month",
+         tone: :bad
+       }},
+      {"stat · neutral, money", :stat,
+       %{
+         label: "In production",
+         value: "€1,594,547",
+         short: "€1.6M",
+         delta: -4,
+         better: :none,
+         delta_text: "4 fewer than last month"
+       }},
+      {"stat · no comparison yet", :stat,
+       %{label: "New orders", value: "17", note: "Comparison from 18 Jan"}},
+      {"bars", :bars,
+       %{
+         frame: "Pipeline",
+         items:
+           Enum.zip(
+             [
+               {"Proposal", 9, "neutral"},
+               {"Pre-order", 14, "neutral"},
+               {"Tellimus", 20, "secondary"},
+               {"Measurement", 20, "info"},
+               {"Eeltellimus tootmine", 22, "secondary"},
+               {"In progress", 82, "success"}
+             ],
+             1..6
+           )
+           |> Enum.map(fn {{l, v, c}, i} ->
+             %{key: i, label: l, value: v, display: to_string(v), color: c}
+           end)
+       }},
+      {"bars · segmented", :bars,
+       %{
+         frame: "Designers",
+         legend: [{"In production", "success"}, {"Earlier", "neutral"}],
+         items:
+           for {l, a, b} <- [
+                 {"Liis Kask", 29, 12},
+                 {"Kadri Tamm", 23, 17},
+                 {"Andres Mets", 18, 15},
+                 {"Triin Lepp", 17, 11},
+                 {"Mihkel Saar", 17, 8}
+               ] do
+             %{
+               key: l,
+               label: l,
+               value: a + b,
+               display: to_string(a + b),
+               segments: [
+                 %{value: a, color: "success", label: "In production"},
+                 %{value: b, color: "neutral", label: "Earlier"}
+               ]
+             }
+           end
+       }},
+      {"columns · stacked", :columns,
+       %{
+         frame: "Handovers ahead",
+         legend: [{"In progress", "success"}, {"Eeltellimus tootmine", "secondary"}],
+         items: weeks
+       }},
+      {"columns · 12 months", :columns,
+       %{
+         frame: "Invoiced per month",
+         items:
+           for {{m, v}, i} <-
+                 Enum.with_index(
+                   Enum.zip(months, [465, 387, 531, 612, 631, 509, 413, 333, 312, 513, 575, 473])
+                 ) do
+             %{
+               key: m,
+               label: m,
+               minor: rem(i, 3) != 0,
+               display: "€#{v}k",
+               segments: [%{value: v, color: "primary"}]
+             }
+           end
+       }},
+      {"line · two series", :line,
+       %{
+         frame: "New and handed over",
+         top: "60",
+         x:
+           months
+           |> Enum.with_index()
+           |> Enum.map(fn {m, i} -> %{label: m, minor: rem(i, 3) != 0} end),
+         series: [
+           %{label: "New", color: "primary", values: intake, display: "31"},
+           %{label: "Handed over", color: "success", values: done, display: "35"}
+         ]
+       }},
+      {"rows", :rows,
+       %{
+         frame: "Handovers at risk",
+         items:
+           for {n, who, b, val, tone} <- [
+                 {"2026-0371-1", "Mari Kuusk · Kitchen", {"Measurement", "badge-info"},
+                  "due in 3 days", :bad},
+                 {"2026-0485-2", "Kodu Ehitus OÜ · Hallway", {"Tellimus", "badge-secondary"},
+                  "due in 6 days", :warn},
+                 {"2026-0553-1", "Jaan Rebane · Bathroom", {"Pre-order", "badge-ghost"},
+                  "due in 9 days", :warn},
+                 {"2026-0555-1", "Kati Ilves · Office", {"Tellimus", "badge-secondary"},
+                  "due in 12 days", nil},
+                 {"2026-0560-3", "Peeter Pärn · Furniture", {"Measurement", "badge-info"},
+                  "due in 13 days", nil}
+               ] do
+             %{key: n, title: n, detail: who, badge: b, value: val, tone: tone}
+           end
+       }}
+    ]
+  end
+
+  attr(:kind, :atom, required: true)
+  attr(:data, :map, required: true)
+
+  defp chart_sample(%{kind: :stat} = assigns), do: ~H"<.stat {Map.drop(@data, [:frame])} />"
+
+  defp chart_sample(%{kind: :bars} = assigns),
+    do: ~H"<.bars items={@data.items} legend={@data[:legend] || []} />"
+
+  defp chart_sample(%{kind: :columns} = assigns),
+    do: ~H"<.columns items={@data.items} legend={@data[:legend] || []} />"
+
+  defp chart_sample(%{kind: :line} = assigns),
+    do: ~H"<.line series={@data.series} x={@data.x} top={@data.top} />"
+
+  defp chart_sample(%{kind: :rows} = assigns), do: ~H"<.rows items={@data.items} />"
 
   defp sample_note(settings) do
     settings
