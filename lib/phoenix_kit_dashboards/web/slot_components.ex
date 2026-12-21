@@ -22,6 +22,7 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
 
   import PhoenixKitDashboards.Web.BuilderComponents, only: [grid_mode: 1, free_mode: 1]
 
+  alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKitDashboards.Layouts
   alias PhoenixKitDashboards.Paths
   alias PhoenixKitDashboards.Schemas.Dashboard
@@ -44,9 +45,20 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
       assigns
       |> assign(:layouts, Layouts.layouts(assigns.active))
       |> assign(:mode, Dashboard.layout_mode(assigns.active))
+      |> assign(:can_edit?, Helpers.manageable_by?(assigns.active, assigns.scope))
+      |> assign(:can_place?, Helpers.can_manage_places?(assigns.scope))
+      |> assign(:can_library?, library_access?(assigns.scope))
+
+    assigns =
+      assign(
+        assigns,
+        :menu?,
+        assigns.can_edit? or assigns.can_place? or assigns.can_fork? or assigns.mine? or
+          assigns.can_library?
+      )
 
     ~H"""
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-1.5">
       <%!-- Several dashboards in one slot: THIS is the page's only tab strip. --%>
       <div
         :if={length(@dashboards) > 1}
@@ -71,7 +83,7 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
       <.link
         :if={length(@dashboards) <= 1}
         navigate={Paths.builder(@active.uuid)}
-        class="min-w-0 grow truncate font-semibold hover:text-primary"
+        class="min-w-0 grow truncate text-sm font-semibold hover:text-primary"
       >
         {@active.title}
       </.link>
@@ -94,7 +106,7 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
         phx-change="select_layout"
         class="shrink-0"
       >
-        <select name="layout" class="select select-sm select-bordered" aria-label={gettext("Layout")}>
+        <select name="layout" class="select select-xs select-bordered" aria-label={gettext("Layout")}>
           <option value="auto" selected={@active_layout == "auto"}>
             {gettext("Fits the screen")}
           </option>
@@ -112,67 +124,71 @@ defmodule PhoenixKitDashboards.Web.SlotComponents do
         phx-hook="DashboardFullscreen"
         data-target={"#{@id_prefix}dashboard-#{if @mode == "free", do: "free", else: "grid"}-fit"}
         type="button"
-        class="btn btn-ghost btn-sm btn-square shrink-0"
+        class="btn btn-ghost btn-xs btn-square shrink-0"
         title={gettext("Full screen")}
       >
         <.icon name="hero-arrows-pointing-out" class="h-4 w-4" />
       </button>
 
-      <%!-- The per-person tier. Copying leaves the shared board untouched and
-      still visible to everyone else; resetting UNPLACES the copy rather than
+      <%!-- Everything else is in one ⋮ menu (the boss's pattern, core's
+      `table_row_menu`): the header keeps what a viewer uses — the title, the
+      size and fullscreen — and the rest no longer crowds it or wraps onto a
+      second line on a phone (Max, 2026-12-21). Two different jobs stay two
+      entries: "Edit layout" changes what is ON this dashboard, "Change
+      dashboard" changes WHICH dashboard is shown here. Copying leaves the
+      shared board untouched; going back UNPLACES the copy rather than
       deleting it, so an afternoon of arranging widgets survives the click. --%>
-      <.button
-        :if={@can_fork?}
-        variant="outline"
-        size="sm"
-        phx-click="fork_personal"
-        class="shrink-0 gap-1"
-        title={gettext("Copy this and make the copy your own version")}
+      <.table_row_menu
+        :if={@menu?}
+        id={"#{@id_prefix}board-menu"}
+        label={gettext("Dashboard actions")}
+        trigger_size="sm"
+        class="shrink-0"
       >
-        <.icon name="hero-user" class="h-4 w-4" />
-        {gettext("Make it mine")}
-      </.button>
-      <.button
-        :if={@mine?}
-        variant="outline"
-        size="sm"
-        phx-click="reset_personal"
-        class="shrink-0 gap-1"
-        title={gettext("Stop using your own version here")}
-      >
-        <.icon name="hero-arrow-uturn-left" class="h-4 w-4" />
-        {gettext("Use the shared one")}
-      </.button>
-
-      <%!-- TWO different jobs, and conflating them is why this page felt like
-      a dead end: "Edit layout" changes what is ON this dashboard, "Change"
-      changes WHICH dashboard is shown here. Without the second, a place could
-      only ever be filled once — the picker lived in the empty state and
-      vanished the moment it was used. --%>
-      <.button
-        :if={Helpers.can_manage_places?(@scope)}
-        variant="outline"
-        size="sm"
-        navigate={Paths.places()}
-        class="shrink-0 gap-1"
-        title={gettext("Choose which dashboard is shown here")}
-      >
-        <.icon name="hero-arrows-right-left" class="h-4 w-4" />
-        {gettext("Change")}
-      </.button>
-      <.button
-        :if={Helpers.manageable_by?(@active, @scope)}
-        variant="outline"
-        size="sm"
-        navigate={Paths.builder(@active.uuid)}
-        class="shrink-0 gap-1"
-      >
-        <.icon name="hero-pencil-square" class="h-4 w-4" />
-        {gettext("Edit layout")}
-      </.button>
+        <.table_row_menu_link
+          :if={@can_edit?}
+          navigate={Paths.builder(@active.uuid)}
+          icon="hero-pencil-square"
+          label={gettext("Edit layout")}
+        />
+        <.table_row_menu_link
+          :if={@can_place?}
+          navigate={Paths.places()}
+          icon="hero-arrows-right-left"
+          label={gettext("Change dashboard")}
+        />
+        <.table_row_menu_divider :if={(@can_edit? or @can_place?) and (@can_fork? or @mine?)} />
+        <.table_row_menu_button
+          :if={@can_fork?}
+          phx-click="fork_personal"
+          icon="hero-user"
+          label={gettext("Make it mine")}
+        />
+        <.table_row_menu_button
+          :if={@mine?}
+          phx-click="reset_personal"
+          icon="hero-arrow-uturn-left"
+          label={gettext("Use the shared one")}
+        />
+        <.table_row_menu_divider :if={
+          @can_library? and (@can_edit? or @can_place? or @can_fork? or @mine?)
+        } />
+        <.table_row_menu_link
+          :if={@can_library?}
+          navigate={Paths.index()}
+          icon="hero-squares-2x2"
+          label={gettext("All dashboards")}
+        />
+      </.table_row_menu>
     </div>
     """
   end
+
+  # The library is the module's own page: only someone holding the module's
+  # permission can open it, so only they get the link.
+  defp library_access?(%Scope{} = scope), do: Scope.has_module_access?(scope, "dashboards")
+
+  defp library_access?(_scope), do: false
 
   attr(:slot, :any, default: nil)
   attr(:scope, :any, default: nil)

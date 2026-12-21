@@ -201,7 +201,7 @@ msgstr "Дашборд обновлён."
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:46
 #: lib/phoenix_kit_dashboards/web/dashboards_live.ex:37
 #: lib/phoenix_kit_dashboards/web/places_live.ex:66
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:54
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:66
 #: lib/phoenix_kit_dashboards/web/slot_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Dashboards"
@@ -270,7 +270,7 @@ msgstr "Фиксируется после создания дашборда."
 
 #: lib/phoenix_kit_dashboards/web/builder_live.ex:1126
 #: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:284
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:116
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:128
 #, elixir-autogen, elixir-format
 msgid "Full screen"
 msgstr "Полный экран"
@@ -676,12 +676,11 @@ msgid "Admin home"
 msgstr "Главная администратора"
 
 #: lib/phoenix_kit_dashboards/web/places_live.ex:343
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:161
 #, elixir-autogen, elixir-format
 msgid "Change"
 msgstr "Изменить"
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:199
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:215
 #, elixir-autogen, elixir-format
 msgid "Choose a dashboard"
 msgstr "Выберите панель"
@@ -703,7 +702,7 @@ msgstr "Готово"
 msgid "Each person sees their own."
 msgstr "Каждый видит свой."
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:171
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:152
 #, elixir-autogen, elixir-format
 msgid "Edit layout"
 msgstr "Изменить макет"
@@ -720,7 +719,7 @@ msgstr "Все"
 msgid "Follows whichever page this dashboard is shown on."
 msgstr "Следует за страницей, на которой показана эта панель."
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:253
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:269
 #, elixir-autogen, elixir-format
 msgid "For your role"
 msgstr "Для вашей роли"
@@ -730,7 +729,7 @@ msgstr "Для вашей роли"
 msgid "Mine"
 msgstr "Мой"
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:187
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:203
 #, elixir-autogen, elixir-format
 msgid "No dashboard is shown here yet."
 msgstr "Здесь пока не показана ни одна панель."
@@ -843,7 +842,7 @@ msgstr "Кто это видит"
 msgid "Widgets on this page can follow whatever this page is about."
 msgstr "Виджеты на этой странице могут следовать за тем, о чём эта страница."
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:252
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:268
 #, elixir-autogen, elixir-format
 msgid "Yours"
 msgstr "Ваш"
@@ -905,39 +904,24 @@ msgstr "Первая страница, которую вы видите посл
 msgid "Choose where this dashboard is shown"
 msgstr "Выберите, где показывается эта панель"
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:158
-#, elixir-autogen, elixir-format
-msgid "Choose which dashboard is shown here"
-msgstr "Выберите, какая панель показывается здесь"
-
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:130
-#, elixir-autogen, elixir-format
-msgid "Copy this and make the copy your own version"
-msgstr "Скопировать и сделать копию своей версией"
-
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:133
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:165
 #, elixir-autogen, elixir-format
 msgid "Make it mine"
 msgstr "Сделать своей"
 
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:141
-#, elixir-autogen, elixir-format
-msgid "Stop using your own version here"
-msgstr "Перестать использовать здесь свою версию"
-
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:144
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:171
 #, elixir-autogen, elixir-format
 msgid "Use the shared one"
 msgstr "Использовать общую"
 
 #: lib/phoenix_kit_dashboards/web/places_live.ex:261
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:192
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:208
 #, elixir-autogen, elixir-format
 msgid "Build one first — then come back here and choose where it appears."
 msgstr "Сначала создайте её — потом вернитесь и выберите, где она показывается."
 
 #: lib/phoenix_kit_dashboards/web/places_live.ex:265
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:196
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:212
 #, elixir-autogen, elixir-format
 msgid "Create a dashboard"
 msgstr "Создать панель"
@@ -998,7 +982,7 @@ msgid "That dashboard is already shown here for that audience."
 msgstr "Эта панель уже показывается здесь для этой аудитории."
 
 #: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:264
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:97
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:109
 #, elixir-autogen, elixir-format
 msgid "Layout"
 msgstr "Раскладка"
@@ -1188,7 +1172,7 @@ msgid "Every widget component and every widget made from them, at fixed box size
 msgstr "Все компоненты виджетов и сделанные из них виджеты в рамках фиксированного размера. Виджет готов, когда он хорошо читается в каждой рамке и в обеих темах."
 
 #: lib/phoenix_kit_dashboards/web/project_dashboard_live.ex:267
-#: lib/phoenix_kit_dashboards/web/slot_components.ex:99
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:111
 #, elixir-autogen, elixir-format
 msgid "Fits the screen"
 msgstr "По размеру экрана"
@@ -1584,3 +1568,18 @@ msgstr "показывается на самых узких экранах"
 #, elixir-autogen, elixir-format
 msgid "shown only when chosen"
 msgstr "показывается только при выборе"
+
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:180
+#, elixir-autogen, elixir-format
+msgid "All dashboards"
+msgstr "Все дашборды"
+
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:158
+#, elixir-autogen, elixir-format
+msgid "Change dashboard"
+msgstr "Сменить дашборд"
+
+#: lib/phoenix_kit_dashboards/web/slot_components.ex:144
+#, elixir-autogen, elixir-format
+msgid "Dashboard actions"
+msgstr "Действия с дашбордом"

@@ -54,4 +54,62 @@ defmodule PhoenixKitDashboards.Web.AdminHomeLiveTest do
     assert html =~ ~s(<style nonce="st-home-1">)
     refute html =~ "<style>"
   end
+
+  describe "the board's header (Max, 2026-12-21)" do
+    import Phoenix.LiveViewTest, only: [render_component: 2]
+
+    alias PhoenixKitDashboards.Web.SlotComponents
+
+    defp header(board, scope, extra \\ %{}) do
+      render_component(
+        &SlotComponents.slot_header/1,
+        Map.merge(
+          %{
+            slot: nil,
+            dashboards: [board],
+            active_index: 0,
+            tier: :everyone,
+            active: board,
+            scope: scope,
+            can_fork?: false,
+            mine?: false,
+            id_prefix: "pk-home-",
+            active_layout: "auto"
+          },
+          extra
+        )
+      )
+    end
+
+    test "keeps the title, size and fullscreen; the rest is in the ⋮ menu" do
+      board = place_shared_board()
+
+      html =
+        header(board, fake_scope(permissions: ["dashboards", "dashboards.manage"]), %{
+          can_fork?: true
+        })
+
+      assert html =~ "Company home"
+      assert html =~ "Fits the screen"
+      assert html =~ ~s(id="pk-home-fullscreen-btn")
+
+      [_, menu] = String.split(html, ~s(id="pk-home-board-menu"), parts: 2)
+
+      for label <- ["Edit layout", "Change dashboard", "Make it mine", "All dashboards"] do
+        assert menu =~ label
+      end
+
+      # No action buttons beside the title any more.
+      refute html =~ "btn-outline"
+    end
+
+    test "a viewer who may change nothing gets no menu" do
+      board = place_shared_board()
+      html = header(board, fake_scope(roles: ["User"], permissions: []))
+
+      assert html =~ "Company home"
+      refute html =~ "pk-home-board-menu"
+      refute html =~ "Edit layout"
+    end
+  end
 end

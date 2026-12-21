@@ -193,7 +193,7 @@ defmodule PhoenixKitDashboards.Web.AdminHomeLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div id={"#{@id_prefix}root"} phx-hook="DashboardVisibility" class="flex flex-col gap-3">
+    <div id={"#{@id_prefix}root"} phx-hook="DashboardVisibility" class="flex flex-col gap-2">
       <.slot_header
         :if={@active}
         slot={@slot}
