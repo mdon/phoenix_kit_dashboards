@@ -13,7 +13,7 @@ active layout. The board **fills its pane's width** (the layout's `cols` divide
 it) and every **row is a real 25px** (`Lattice.cell/0`; `grid-template-rows:
 repeat(N, 25px)` plus `grid-auto-rows`), so the board **grows downward** and the
 page — or the builder's pane — scrolls; nothing is scaled. In the builder
-the board is the size's own height (its `rows`: Computer 36, iPad 44, Phone 30,
+the board is the size's own height (its `rows`: Computer 30, iPad 41, Phone 25,
 editable beside the columns) and keeps it while you drag, drop and resize —
 those stop at its bottom edge; only a widget already lower makes it taller
 (Max, 2026-12-13: it grew under every low drop). A widget's `size` is
@@ -22,8 +22,9 @@ list widget count the rows that fit (2026-12-01: under the old fixed-screen
 artboard the board shrank on a laptop, the widgets' row math assumed 25px, and
 lists were cut mid-row). In the builder the dot guides are on by
 default, and the board has a visible edge; a viewer gets exactly the widgets'
-rows. The builder previews each size at its own width (`width`: iPad 820px,
-Phone 390px). It renders and is readable **without any JavaScript**, and every
+rows. The builder previews each size at its own width (`width`: iPad 775px,
+Phone 345px — what those devices give the board, not their screen widths;
+the sizes measure the board, see `Layouts`). It renders and is readable **without any JavaScript**, and every
 mutation re-renders normally — there is **no** `phx-update="ignore"` and no
 client-owned DOM.
 
@@ -38,7 +39,7 @@ floats everything up once, on request. Nothing is ever refused (2026-12-01:
 "they weren't snapping even though it looked like they should").
 
 **Sizes.** A grid dashboard's layouts are screen sizes (`Layouts`): Computer
-(64 columns, from 1024px), iPad (32, from 640px) and Phone (16, below), plus
+(64 columns, from a 900px board), iPad (32, from 640px) and Phone (16, below), plus
 custom ones from "+" (a wall TV), each with its own arrangement. A viewer's
 board is "auto" by default: `BuilderComponents.auto_grid` renders every size's
 cell on each card as CSS variables and a container query on the board's own

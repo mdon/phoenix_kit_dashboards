@@ -12,9 +12,19 @@ defmodule PhoenixKitDashboards.Layouts do
   chosen" (its tab, or a `?layout=` link — a wall TV). `width` is the preview
   width the builder shows it at (`nil`: the full pane).
 
-  Every grid dashboard starts with **Computer** (64 columns, from 1024px),
+  Every grid dashboard starts with **Computer** (64 columns, from 900px),
   **iPad** (32, from 640px) and **Phone** (16, below that); "+" adds custom
-  sizes (Max and the boss, 2026-12-12). A list stored before sizes existed
+  sizes (Max and the boss, 2026-12-12).
+
+  The numbers are the BOARD's width, not the screen's: on the admin pages the
+  sidebar and padding take about 320px, so Tailwind's screen breakpoints
+  (640 / 1024) would give a 1280px laptop (a 961px board) the iPad layout.
+  Measured on pk1 (2026-12-21): phones get boards of 328–383px, iPads in
+  portrait 697–787px and in landscape 861px, a 1280 laptop 961px, a 1366
+  laptop and up 1047px and more — hence 640 and 900. `width` is the board a
+  real device shows (an iPad 820 → 775px, an iPhone 390 → 345px), and `rows`
+  roughly what a screen shows under the browser's bars and the admin header
+  (MacBook Air 30, iPad 41, iPhone 25). A list stored before sizes existed
   (no `"sizes"` flag in config) reads as its first layout becoming Computer,
   the others staying as chosen-only sizes, and iPad and Phone added — nothing
   is rewritten until the next layout edit stores the new shape.
@@ -38,25 +48,25 @@ defmodule PhoenixKitDashboards.Layouts do
     "id" => "l1",
     "name" => "Computer",
     "cols" => 64,
-    "rows" => 36,
-    "min_width" => 1024,
+    "rows" => 30,
+    "min_width" => 900,
     "width" => nil
   }
   @tablet %{
     "id" => "tablet",
     "name" => "iPad",
     "cols" => 32,
-    "rows" => 44,
+    "rows" => 41,
     "min_width" => 640,
-    "width" => 820
+    "width" => 775
   }
   @phone %{
     "id" => "phone",
     "name" => "Phone",
     "cols" => 16,
-    "rows" => 30,
+    "rows" => 25,
     "min_width" => 0,
-    "width" => 390
+    "width" => 345
   }
 
   @doc "The first default size (Computer), the one older boards' layout becomes."
@@ -102,7 +112,7 @@ defmodule PhoenixKitDashboards.Layouts do
   # sizes shown only when chosen, and iPad and Phone join it.
   defp adopt_sizes([first | rest]) do
     name = if first["name"] =~ ~r/^Layout \d+$/, do: "Computer", else: first["name"]
-    first = Map.merge(first, %{"name" => name, "min_width" => 1024, "width" => nil})
+    first = Map.merge(first, %{"name" => name, "min_width" => 900, "width" => nil})
     rest = Enum.map(rest, &Map.merge(&1, %{"min_width" => nil, "width" => nil}))
     kept = [first | rest]
 

@@ -189,21 +189,21 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
 
       {:ok, view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
 
-      # The size's own height (Computer: 36 rows of 25px), not the widget's
+      # The size's own height (Computer: 30 rows of 25px), not the widget's
       # extent plus a growing band; columns divide the width.
       assert html =~ ~s(data-row-px="25")
       assert html =~ "grid-template-columns: repeat(64, minmax(0, 1fr))"
-      assert html =~ "grid-template-rows: repeat(36, 25px)"
+      assert html =~ "grid-template-rows: repeat(30, 25px)"
 
       # A drop low on the board does not make it taller (Max, 2026-12-13).
-      html = render_hook(view, "move_widget_grid", %{"id" => note, "x" => 0, "y" => 16})
-      assert html =~ "grid-template-rows: repeat(36, 25px)"
+      html = render_hook(view, "move_widget_grid", %{"id" => note, "x" => 0, "y" => 8})
+      assert html =~ "grid-template-rows: repeat(30, 25px)"
 
-      # Rows is a setting; a widget already lower keeps the board that tall.
+      # Rows is a setting; a widget lower than the asked height keeps the board that tall.
       html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "48"})
       assert html =~ "grid-template-rows: repeat(48, 25px)"
       html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "10"})
-      assert html =~ "grid-template-rows: repeat(36, 25px)"
+      assert html =~ "grid-template-rows: repeat(28, 25px)"
       refute html =~ "pk-grid-scale-canvas"
 
       # The phone is its own size now (a tab), not a one-column stack.
@@ -696,6 +696,40 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
 
       assert html =~
                ~r/<option selected[^>]*value="UTC\+5:30"|<option[^>]*value="UTC\+5:30"[^>]*selected/
+    end
+
+    test "a setting for one view shows only in that view and survives the others (Max, 2026-12-21)",
+         %{conn: conn} do
+      {conn, user} = sign_in(conn)
+      dashboard = fixture_dashboard(user.uuid)
+      {:ok, dashboard} = Dashboards.add_widget(dashboard, "core.clock")
+      [%{"id" => id}] = dashboard.layout
+      {:ok, _} = Dashboards.update_widget_settings(dashboard, id, %{"numbers" => true})
+
+      {:ok, view, _html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
+
+      html =
+        view
+        |> element("button[phx-click='open_settings'][phx-value-id='#{id}']")
+        |> render_click()
+
+      # Not analog: no "Numbers on the dial" box, but its value rides along.
+      refute html =~ ~r/type="checkbox"[^>]*name="settings\[numbers\]"/
+      assert html =~ ~r/<input[^>]*type="hidden"[^>]*name="settings\[numbers\]"[^>]*value="true"/
+
+      # Picking analog in the form shows it at once.
+      html = view |> element("#widget-settings-form") |> render_change(%{"view" => "analog"})
+      assert html =~ ~r/type="checkbox"[^>]*name="settings\[numbers\]"/
+
+      # Saving in another view keeps the dial's numbers.
+      view |> element("#widget-settings-form") |> render_change(%{"view" => "digital"})
+
+      view
+      |> form("#widget-settings-form", %{"view" => "digital"})
+      |> render_submit()
+
+      [inst] = Dashboards.get(dashboard.uuid).layout
+      assert inst["settings"]["numbers"] in [true, "true"]
     end
 
     test "opens and saves settings + view through the UI", %{conn: conn} do

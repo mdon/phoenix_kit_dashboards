@@ -404,7 +404,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
     # viewer gets exactly the widgets.
     rows_shown =
       cond do
-        not assigns.readonly -> max(entry["rows"] || 36, extent)
+        not assigns.readonly -> max(entry["rows"] || 30, extent)
         # Room for the "no widgets yet" hint.
         extent == 0 -> @spare_rows
         true -> extent
@@ -1267,6 +1267,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
   attr(:cols, :integer, required: true)
   attr(:max_rows, :integer, required: true)
   attr(:bind_sources, :map, default: %{})
+  attr(:view, :string, default: nil, doc: "the view chosen in the form, while it is open")
 
   def settings_modal(assigns) do
     widget = Registry.get(assigns.instance["widget_key"])
@@ -1291,7 +1292,10 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
         grid_h: grid["h"],
         # 1-based for the form; the placement stores 0-based cells.
         grid_x: (grid["x"] || 0) + 1,
-        grid_y: (grid["y"] || 0) + 1
+        grid_y: (grid["y"] || 0) + 1,
+        # The view the form shows fields for: the one just picked in it, else
+        # the saved one — a field for another view hides as soon as you switch.
+        form_view: assigns.view || grid["view"] || assigns.instance["view"]
       )
 
     ~H"""
@@ -1419,10 +1423,17 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
           </div>
           <.settings_field
             :for={field <- (@widget && @widget.settings_schema) || []}
+            :if={field_for_view?(field, @form_view)}
             field={field}
             value={Map.get(@instance["settings"] || %{}, field.key)}
             bind={field[:context] && Binds.binds(@instance)[field[:context]]}
             source={field[:context] && @bind_sources[field[:context]]}
+          />
+          <.kept_settings
+            :if={@widget}
+            schema={@widget.settings_schema}
+            settings={@instance["settings"] || %{}}
+            view={@form_view}
           />
       </form>
 
@@ -1446,6 +1457,33 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
     </.modal>
     """
   end
+
+  # A field for other views is not shown but still posted, so saving in
+  # another view keeps it (the dial's numbers survive a switch to digital).
+  defp field_for_view?(%{views: views}, view) when is_list(views),
+    do: is_nil(view) or view in views
+
+  defp field_for_view?(_field, _view), do: true
+
+  attr(:schema, :list, required: true)
+  attr(:settings, :map, required: true)
+  attr(:view, :string, default: nil)
+
+  def kept_settings(assigns) do
+    ~H"""
+    <input
+      :for={field <- @schema}
+      :if={not field_for_view?(field, @view)}
+      type="hidden"
+      name={"settings[#{field.key}]"}
+      value={kept_value(Map.get(@settings, field.key, field.default))}
+    />
+    """
+  end
+
+  defp kept_value(v) when v in [true, "true"], do: "true"
+  defp kept_value(v) when v in [false, "false", nil], do: "false"
+  defp kept_value(v), do: to_string(v)
 
   # Generated from the widget type's settings_schema. Dynamic field names
   # (`settings[<key>]`) bind via raw name=/value= — core form components accept

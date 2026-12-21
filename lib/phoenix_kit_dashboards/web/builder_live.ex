@@ -577,14 +577,25 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
     # dangling id in the assign (the modal render would crash on nil).
     if settings_instance_data(socket.assigns.dashboard, instance_id) do
       {:noreply,
-       assign(socket, settings_instance: instance_id, bind_sources: %{}, leaf_values: %{})}
+       assign(socket,
+         settings_instance: instance_id,
+         settings_view: nil,
+         bind_sources: %{},
+         leaf_values: %{}
+       )}
     else
       {:noreply, socket}
     end
   end
 
   defp do_handle_event("close_settings", _params, socket) do
-    {:noreply, assign(socket, settings_instance: nil, bind_sources: %{}, leaf_values: %{})}
+    {:noreply,
+     assign(socket,
+       settings_instance: nil,
+       settings_view: nil,
+       bind_sources: %{},
+       leaf_values: %{}
+     )}
   end
 
   defp do_handle_event("settings_changed", params, socket) do
@@ -594,7 +605,9 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
         _ -> %{}
       end
 
-    {:noreply, assign(socket, :bind_sources, sources)}
+    view = if is_binary(params["view"]) and params["view"] != "", do: params["view"]
+
+    {:noreply, assign(socket, bind_sources: sources, settings_view: view)}
   end
 
   defp do_handle_event("preview_as", %{"kind" => kind, "value" => value}, socket)
@@ -1170,6 +1183,7 @@ defmodule PhoenixKitDashboards.Web.BuilderLive do
         cols={Dashboards.grid_cols(@dashboard, @active_layout)}
         max_rows={Dashboards.grid_rows(@dashboard, @active_layout)}
         bind_sources={@bind_sources}
+        view={assigns[:settings_view]}
       />
     </div>
     """

@@ -727,10 +727,10 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
     test "defaults come from the layout entry (a 16:9 screenful)", %{dashboard: d} do
       assert Dashboards.grid_cols(d, "l1") == 64
-      assert Dashboards.grid_rows(d, "l1") == 36
+      assert Dashboards.grid_rows(d, "l1") == 30
       # Unknown ids fall back to the default screenful.
       assert Dashboards.grid_cols(d, "ghost") == 64
-      assert Dashboards.grid_rows(d, "ghost") == 36
+      assert Dashboards.grid_rows(d, "ghost") == 30
     end
 
     test "setting explicit dims updates the layout entry and persists", %{dashboard: d} do
@@ -1042,7 +1042,7 @@ defmodule PhoenixKitDashboards.DashboardsTest do
 
     test "a fresh dashboard gets Computer, iPad and Phone", %{dashboard: d} do
       assert [
-               %{"id" => "l1", "name" => "Computer", "cols" => 64, "min_width" => 1024},
+               %{"id" => "l1", "name" => "Computer", "cols" => 64, "min_width" => 900},
                %{"id" => "tablet", "name" => "iPad", "cols" => 32, "min_width" => 640},
                %{"id" => "phone", "name" => "Phone", "cols" => 16, "min_width" => 0}
              ] = Dashboards.layouts(d)
@@ -1054,7 +1054,7 @@ defmodule PhoenixKitDashboards.DashboardsTest do
     test "add_layout copies the source dims + placements and persists", %{dashboard: d, id: id} do
       assert {:ok, d2, entry} = Dashboards.add_layout(d, "l1")
       assert entry["name"] == "Size 1"
-      assert entry["cols"] == 64 and entry["rows"] == 36
+      assert entry["cols"] == 64 and entry["rows"] == 30
       # A custom size is shown only when chosen until its owner says otherwise.
       assert entry["min_width"] == nil
 
@@ -1127,7 +1127,7 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       }
 
       assert [
-               %{"id" => "l1", "name" => "Computer", "cols" => 48, "min_width" => 1024},
+               %{"id" => "l1", "name" => "Computer", "cols" => 48, "min_width" => 900},
                %{"id" => "lx", "name" => "Wall TV", "min_width" => nil},
                %{"id" => "tablet"},
                %{"id" => "phone"}
@@ -1155,14 +1155,14 @@ defmodule PhoenixKitDashboards.DashboardsTest do
       css =
         BuilderComponents.auto_css("g", [
           %{"cols" => 16, "min_width" => 0},
-          %{"cols" => 64, "min_width" => 1024}
+          %{"cols" => 64, "min_width" => 900}
         ])
 
       assert css =~ "#g { grid-template-columns: repeat(16, minmax(0, 1fr)); }"
       assert css =~ "grid-column: var(--pk-c0)"
 
       assert css =~
-               "@container pkboard (min-width: 1024px) { #g { grid-template-columns: repeat(64"
+               "@container pkboard (min-width: 900px) { #g { grid-template-columns: repeat(64"
 
       refute css =~ "(min-width: 0px)"
     end

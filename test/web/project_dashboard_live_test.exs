@@ -183,7 +183,7 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
       assert html =~ "Fits the screen"
       # Every size's cells ride on the cards; the board's width picks one.
       assert html =~ "@container pkboard (min-width: 640px)"
-      assert html =~ "@container pkboard (min-width: 1024px)"
+      assert html =~ "@container pkboard (min-width: 900px)"
       assert html =~ "--pk-c0:"
     end
 

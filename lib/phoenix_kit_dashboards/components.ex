@@ -388,13 +388,16 @@ defmodule PhoenixKitDashboards.Components do
         phase:
           "--pk-h: #{Float.round(rem(w.hour, 12) * 3600 + w.minute * 60 + s, 3)}; " <>
             "--pk-m: #{Float.round(w.minute * 60 + s, 3)}; --pk-s: #{Float.round(s, 3)};",
-        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0}),
+        # {angle, hour mark, quarter mark, the minute either side of an hour}
+        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0, rem(i, 5) in [1, 4]}),
         numerals:
           for n <- 1..12 do
             rad = n * :math.pi() / 6
 
-            {n, Float.round(50 + 36 * :math.sin(rad), 2),
-             Float.round(50 - 36 * :math.cos(rad), 2)}
+            # In the ring of marks, where the hour mark was (Max, 2026-12-21:
+            # inside it they sat awkwardly beside the gaps).
+            {n, Float.round(50 + 40.5 * :math.sin(rad), 2),
+             Float.round(50 - 40.5 * :math.cos(rad), 2)}
           end
       )
 
@@ -409,8 +412,13 @@ defmodule PhoenixKitDashboards.Components do
       aria-hidden="true"
     >
       <span
-        :for={{deg, major, cardinal} <- @ticks}
-        class={["pk-tick", major && "pk-tick--major", cardinal && "pk-tick--card"]}
+        :for={{deg, major, cardinal, near} <- @ticks}
+        class={[
+          "pk-tick",
+          major && "pk-tick--major",
+          cardinal && "pk-tick--card",
+          near && "pk-tick--near"
+        ]}
         style={"transform: rotate(#{deg}deg)"}
       ></span>
       <span
@@ -553,7 +561,7 @@ defmodule PhoenixKitDashboards.Components do
         .pk-clock--analog { flex-direction: row; gap: 1.75rem; }
         .pk-clock--analog .pk-clock-face { width: min(46cqw, calc(100cqh - 16px), 34rem); }
         .pk-clock--analog .pk-clock-text {
-          display: flex; align-items: flex-start; text-align: left; flex: 1 1 auto; min-width: 0; overflow: hidden;
+          display: flex; align-items: flex-start; text-align: left; flex: 0 1 auto; min-width: 0; overflow: hidden;
         }
         /* Beside a dial the column is narrow: the short date, until it is not. */
         .pk-clock--analog .pk-clock-date-long { display: none; }
@@ -607,15 +615,18 @@ defmodule PhoenixKitDashboards.Components do
       .pk-clock-face--numbers { container-type: inline-size; }
       .pk-numeral {
         position: absolute; transform: translate(-50%, -50%); line-height: 1;
-        font-size: max(7px, 10cqi); font-weight: 500; font-variant-numeric: tabular-nums;
+        font-size: max(7px, 8.5cqi); font-weight: 500; font-variant-numeric: tabular-nums;
         color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
       }
-      /* The numbers stand where the hour marks were. */
-      .pk-clock-face--numbers .pk-tick--major::before { display: none !important; }
+      /* The numbers stand in the ring, where the hour marks were, with the
+         minute marks either side cleared so a "12" has room. */
+      .pk-clock-face--numbers .pk-tick--major::before,
+      .pk-clock-face--numbers .pk-tick--near::before { display: none !important; }
       /* Too small a dial to read twelve numbers: the hour marks instead. */
       @container (max-width: 109px) {
         .pk-numeral { display: none; }
         .pk-clock-face--numbers .pk-tick--major::before { display: block !important; }
+        .pk-clock-face--numbers .pk-tick--near::before { display: none !important; }
       }
 
       /* ── World clock ──────────────────────────────────────────────────

@@ -132,7 +132,13 @@ defmodule PhoenixKitDashboards.Widgets do
             default: "auto"
           },
           %{key: "show_date", type: :boolean, label: "Show the date", default: true},
-          %{key: "numbers", type: :boolean, label: "Numbers on the dial", default: false}
+          %{
+            key: "numbers",
+            type: :boolean,
+            label: "Numbers on the dial",
+            default: false,
+            views: ["analog"]
+          }
         ]
       },
       %{
