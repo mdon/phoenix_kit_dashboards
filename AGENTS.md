@@ -380,7 +380,7 @@ made this way and the worked example.
   `test/js/` (`ltParts`, `ltWallToMs`, `ltCountdown`, …).
 - **`dial/1`** — an analog dial in any zone, the hands turned by CSS
   animation from a server-written phase and re-phased by
-  `DashboardClockFace`; `numbers` puts 1–12 on it (hidden on a dial under
+  `DashboardClockFace`; `numbers` puts 1–12 on it in place of the marks (hidden on a dial under
   110px).
 - **`kit_styles/1`** — the components' CSS, once per board (grid and pixel
   modes render it). Container queries and keyframes need real CSS; the tag

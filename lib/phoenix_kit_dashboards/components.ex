@@ -389,15 +389,13 @@ defmodule PhoenixKitDashboards.Components do
           "--pk-h: #{Float.round(rem(w.hour, 12) * 3600 + w.minute * 60 + s, 3)}; " <>
             "--pk-m: #{Float.round(w.minute * 60 + s, 3)}; --pk-s: #{Float.round(s, 3)};",
         # {angle, hour mark, quarter mark, the minute either side of an hour}
-        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0, rem(i, 5) in [1, 4]}),
+        ticks: for(i <- 0..59, do: {i * 6, rem(i, 5) == 0, rem(i, 15) == 0}),
         numerals:
           for n <- 1..12 do
             rad = n * :math.pi() / 6
 
-            # In the ring of marks, where the hour mark was (Max, 2026-12-21:
-            # inside it they sat awkwardly beside the gaps).
-            {n, Float.round(50 + 40.5 * :math.sin(rad), 2),
-             Float.round(50 - 40.5 * :math.cos(rad), 2)}
+            {n, Float.round(50 + 37 * :math.sin(rad), 2),
+             Float.round(50 - 37 * :math.cos(rad), 2)}
           end
       )
 
@@ -412,13 +410,8 @@ defmodule PhoenixKitDashboards.Components do
       aria-hidden="true"
     >
       <span
-        :for={{deg, major, cardinal, near} <- @ticks}
-        class={[
-          "pk-tick",
-          major && "pk-tick--major",
-          cardinal && "pk-tick--card",
-          near && "pk-tick--near"
-        ]}
+        :for={{deg, major, cardinal} <- @ticks}
+        class={["pk-tick", major && "pk-tick--major", cardinal && "pk-tick--card"]}
         style={"transform: rotate(#{deg}deg)"}
       ></span>
       <span
@@ -618,15 +611,17 @@ defmodule PhoenixKitDashboards.Components do
         font-size: max(7px, 8.5cqi); font-weight: 500; font-variant-numeric: tabular-nums;
         color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
       }
-      /* The numbers stand in the ring, where the hour marks were, with the
-         minute marks either side cleared so a "12" has room. */
-      .pk-clock-face--numbers .pk-tick--major::before,
-      .pk-clock-face--numbers .pk-tick--near::before { display: none !important; }
+      /* Numbers replace the marks (Max, 2026-12-21: marks beside the
+         numbers looked off), so they sit well in from the rim. */
+      .pk-clock-face--numbers .pk-tick::before { display: none !important; }
+      /* ...and the hands stop short of them (the numbers start about 32% out). */
+      .pk-clock-face--numbers .pk-hand--h { height: 21%; }
+      .pk-clock-face--numbers .pk-hand--m { height: 30%; }
+      .pk-clock-face--numbers .pk-hand--s { height: 32%; }
       /* Too small a dial to read twelve numbers: the hour marks instead. */
       @container (max-width: 109px) {
         .pk-numeral { display: none; }
         .pk-clock-face--numbers .pk-tick--major::before { display: block !important; }
-        .pk-clock-face--numbers .pk-tick--near::before { display: none !important; }
       }
 
       /* ── World clock ──────────────────────────────────────────────────
