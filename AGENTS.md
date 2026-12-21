@@ -333,7 +333,7 @@ config instead: `config :phoenix_kit_dashboards, widget_providers: [MyApp.Widget
 | `module_key` | no | Gates the widget on that module's enablement + permission. Absent = always offered. |
 | `default_size` / `min_size` | no | Lattice units. Defaults `%{w: 16, h: 8}` / `%{w: 8, h: 4}`. |
 | `max_size` | no | Accepted but **ignored** — every widget may span the full lattice (160). |
-| `settings_schema` | no | `[%{key, type, label, options, default, context}]`; types `:string`, `:text`, `:number`, `:boolean`, `:select`, `:datetime` (a wall time `"YYYY-MM-DDTHH:MM"`, a date-and-time input). Select `options` may be `{label, value}` tuples. `context: "<kind>"` marks a field as holding a context subject (see "Slot + placement contracts"). |
+| `settings_schema` | no | `[%{key, type, label, options, default, context}]`; types `:string`, `:text`, `:number`, `:boolean`, `:select`, `:datetime` (a wall time `"YYYY-MM-DDTHH:MM"`, a date-and-time input). Select `options` may be `{label, value}` tuples. `context: "<kind>"` marks a field as holding a context subject (see "Slot + placement contracts"). `views: ["analog"]` shows the field only while one of those views is chosen in the settings form; its value is kept when another view is saved. |
 | `views` | no | `[%{key, name, min_size}]` named render variants; a view may raise the size floor (`min_size_for/2`). |
 | `refresh_interval` | no | Milliseconds, floored to 1000. The host runs one `:refresh_tick` loop and `send_update/2`s each due widget — widgets never subscribe or time themselves (a LiveComponent has no process). |
 | `description`, `icon`, `category` | no | Catalog presentation. |
