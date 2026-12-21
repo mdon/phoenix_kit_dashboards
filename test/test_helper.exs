@@ -4,26 +4,7 @@
 #   mix test.setup   # createdb
 #   mix test         # schema built by PhoenixKit.Migration.ensure_current/2 below
 #
-<<<<<<< HEAD
 # The test/support modules are compiled by Mix (`elixirc_paths(:test)` in mix.exs).
-=======
-# Elixir 1.19 no longer auto-loads test/support modules — require them explicitly.
-support_dir = Path.expand("support", __DIR__)
-
-[
-  "test_repo.ex",
-  "test_layouts.ex",
-  "hooks.ex",
-  "test_router.ex",
-  "test_endpoint.ex",
-  "activity_log_assertions.ex",
-  "fixtures.ex",
-  "data_case.ex",
-  "live_case.ex",
-  "ticker_widget.ex"
-]
-|> Enum.each(&Code.require_file(&1, support_dir))
->>>>>>> e7fa073 (Add widget components and rebuild the clock on them)
 
 db_name =
   Application.get_env(:phoenix_kit_dashboards, PhoenixKitDashboards.Test.Repo)[:database] ||
