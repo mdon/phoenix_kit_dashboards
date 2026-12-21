@@ -394,8 +394,8 @@ defmodule PhoenixKitDashboards.Components do
           for n <- 1..12 do
             rad = n * :math.pi() / 6
 
-            {n, Float.round(50 + 37 * :math.sin(rad), 2),
-             Float.round(50 - 37 * :math.cos(rad), 2)}
+            {n, Float.round(50 + 41.5 * :math.sin(rad), 2),
+             Float.round(50 - 41.5 * :math.cos(rad), 2)}
           end
       )
 
@@ -614,10 +614,10 @@ defmodule PhoenixKitDashboards.Components do
       /* Numbers replace the marks (Max, 2026-12-21: marks beside the
          numbers looked off), so they sit well in from the rim. */
       .pk-clock-face--numbers .pk-tick::before { display: none !important; }
-      /* ...and the hands stop short of them (the numbers start about 32% out). */
-      .pk-clock-face--numbers .pk-hand--h { height: 21%; }
-      .pk-clock-face--numbers .pk-hand--m { height: 30%; }
-      .pk-clock-face--numbers .pk-hand--s { height: 32%; }
+      /* ...and the hands reach up to them (the numbers start about 37% out). */
+      .pk-clock-face--numbers .pk-hand--h { height: 25%; }
+      .pk-clock-face--numbers .pk-hand--m { height: 35%; }
+      .pk-clock-face--numbers .pk-hand--s { height: 37%; }
       /* Too small a dial to read twelve numbers: the hour marks instead. */
       @container (max-width: 109px) {
         .pk-numeral { display: none; }
