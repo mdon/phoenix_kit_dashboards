@@ -187,7 +187,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       <%!-- START-aligned, not end: this gear sits at the LEFT of the bar, just
       after the layout tabs, so an end-aligned panel extends its full width
       leftward — off the pane and under the admin sidebar. --%>
-      <div :if={not @readonly} class="dropdown shrink-0">
+      <div :if={not @readonly} class="dropdown flex shrink-0">
         <button
           type="button"
           tabindex="0"
