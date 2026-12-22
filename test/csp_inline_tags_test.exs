@@ -42,7 +42,7 @@ defmodule PhoenixKitDashboards.CSPInlineTagsTest do
 
   test "the scan sees the tags there are, with their nonce" do
     for {path, count} <- [
-          {"lib/phoenix_kit_dashboards/web/builder_components.ex", 2},
+          {"lib/phoenix_kit_dashboards/web/builder_components.ex", 4},
           {"lib/phoenix_kit_dashboards/web/builder_live.ex", 1},
           {"lib/phoenix_kit_dashboards/widgets/note_widget.ex", 1}
         ] do
@@ -50,7 +50,11 @@ defmodule PhoenixKitDashboards.CSPInlineTagsTest do
       assert length(openings) == count, path
 
       for {opening, _line} <- openings do
-        assert opening == "<style nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}>"
+        assert opening in [
+                 "<style nonce={PhoenixKitDashboards.Web.CSP.nonce(:style)}>",
+                 # The grid board's first-paint row fit (`fit_now_js/0`).
+                 "<script nonce={PhoenixKitDashboards.Web.CSP.nonce(:script)}>"
+               ]
       end
     end
   end
