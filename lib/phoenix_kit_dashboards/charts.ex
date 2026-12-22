@@ -175,7 +175,8 @@ defmodule PhoenixKitDashboards.Charts do
   Vertical columns. Each item: `%{key, label, segments: [%{value, color,
   label}], display}` (one segment for a plain column) and optionally `href`,
   `minor: true` (its axis label is left out when the box is narrow — e.g.
-  every month but the quarters) and `tone: :bad` (an "overdue" column).
+  every month but the quarters), `short` (an axis label for a narrow box:
+  "4 Jan" for "w/c 4 Jan") and `tone: :bad` (an "overdue" column).
   Columns are scaled to the largest total.
   """
   attr(:items, :list, required: true)
@@ -212,7 +213,10 @@ defmodule PhoenixKitDashboards.Charts do
                 </span>
               </span>
             </span>
-            <span class="pk-col-x" title={item.label}>{item.label}</span>
+            <span class="pk-col-x" title={item.label}>
+              <span class={item[:short] && "pk-x-full"}>{item.label}</span>
+              <span :if={item[:short]} class="pk-x-short" aria-hidden="true">{item.short}</span>
+            </span>
           </.maybe_link>
         </li>
       </ol>
@@ -344,14 +348,15 @@ defmodule PhoenixKitDashboards.Charts do
   def pct(v, scale) when v <= 0 or scale <= 0, do: 0
   def pct(v, scale), do: Float.round(max(v / scale * 100, 1.5), 2)
 
-  # A scale top that reads well: 1, 2, 2.5 or 5 times a power of ten.
+  # A scale top that reads well: 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times
+  # a power of ten — close enough above the data that a line uses the height.
   @doc false
   def nice_max(v) when v <= 0, do: 1
 
   def nice_max(v) do
     mag = :math.pow(10, Float.floor(:math.log10(v)))
-    step = Enum.find([1, 2, 2.5, 5, 10], &(&1 * mag >= v))
-    step * mag
+    step = Enum.find([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], &(&1 * mag >= v))
+    if step * mag == trunc(step * mag), do: trunc(step * mag), else: step * mag
   end
 
   # Points centred in n equal steps, so they sit over HTML labels laid out
@@ -393,9 +398,10 @@ defmodule PhoenixKitDashboards.Charts do
         gap: .2rem; padding: 6px 14px; line-height: 1.1; color: var(--color-base-content);
       }
       .pk-stat-label {
-        font-size: clamp(.7rem, 10cqh, .9rem); font-weight: 500; color: var(--pk-muted);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        font-size: clamp(.7rem, 10cqh, .9rem); font-weight: 500; color: var(--pk-muted); line-height: 1.2;
+        overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
       }
+      @container pkw (max-height: 83px) { .pk-stat-label { -webkit-line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; display: block; } }
       .pk-stat-value {
         font-weight: 650; letter-spacing: -.02em; line-height: 1; white-space: nowrap;
         font-variant-numeric: tabular-nums lining-nums;
@@ -487,6 +493,8 @@ defmodule PhoenixKitDashboards.Charts do
         font-size: .7rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         color: var(--pk-muted);
       }
+      .pk-x-short { display: none; }
+      @container pkw (max-width: 479px) { .pk-x-full { display: none; } .pk-x-short { display: inline; } }
       .pk-col--bad .pk-col-x, .pk-col--bad .pk-col-value { color: var(--color-error); font-weight: 600; }
       .pk-col-in.pk-linked:hover .pk-col-x { text-decoration: underline; }
       @container pkw (max-width: 259px) { .pk-col-value { display: none; } .pk-col-plot { margin-top: 2px; } }
@@ -518,7 +526,7 @@ defmodule PhoenixKitDashboards.Charts do
 
       /* ── legend ── */
       .pk-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--pk-muted); min-width: 0; }
-      .pk-legend--foot { flex: none; max-height: 1.2rem; overflow: hidden; }
+      .pk-legend--foot { flex: none; max-height: 2.4rem; overflow: hidden; }
       .pk-legend-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
       .pk-legend-item b { color: var(--color-base-content); font-weight: 650; font-variant-numeric: tabular-nums; }
       .pk-legend-swatch { width: 9px; height: 9px; border-radius: 2px; background: var(--c); flex: none; }

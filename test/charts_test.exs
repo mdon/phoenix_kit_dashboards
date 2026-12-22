@@ -107,12 +107,13 @@ defmodule PhoenixKitDashboards.ChartsTest do
     end
   end
 
-  test "nice_max rounds a scale up to 1, 2, 2.5 or 5 of a power of ten" do
+  test "nice_max rounds a scale up to a readable step just above the data" do
     assert Charts.nice_max(0) == 1
-    assert Charts.nice_max(7) == 10.0
-    assert Charts.nice_max(42) == 50.0
-    assert Charts.nice_max(230) == 250.0
-    assert Charts.nice_max(1100) == 2000.0
+    assert Charts.nice_max(7) == 8
+    assert Charts.nice_max(42) == 50
+    assert Charts.nice_max(110) == 120
+    assert Charts.nice_max(230) == 250
+    assert Charts.nice_max(1100) == 1200
   end
 
   test "theme colours only; unknown names are neutral" do
