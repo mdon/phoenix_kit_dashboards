@@ -42,6 +42,12 @@ defmodule PhoenixKitDashboards.ComponentsTest do
     assert frame(base(%{state: :empty, state_message: "No orders"})) =~ "No orders"
   end
 
+  test "the footer belongs to the data: shown when it is there, not over a placeholder" do
+    foot = [%{inner_block: fn _, _ -> "€0 open in all" end, __slot__: :footer, href: nil}]
+    assert frame(base(%{footer: foot})) =~ "€0 open in all"
+    refute frame(base(%{state: :denied, footer: foot})) =~ "€0 open in all"
+  end
+
   # Through HEEx, as a widget calls it (it assigns, which needs the change
   # tracking HEEx provides).
   defp live_time(extra) do

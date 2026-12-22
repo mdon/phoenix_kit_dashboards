@@ -401,14 +401,24 @@ made this way and the worked example.
   line), `bars/1` (horizontal, optionally segmented), `columns/1` (vertical,
   optionally stacked, `minor` axis labels drop out when narrow), `line/1`
   (one or two series, latest values in words, a screen-reader table) and
-  `rows/1` (a record list). Bars and columns are HTML; SVG only draws a
+  `rows/1` (a record list), `progress/1` (a figure toward a whole or a
+  target, with a target mark and an overrun). Shared conventions (in the
+  moduledoc): numbers for geometry, `display` for words; `label` names a
+  chart for screen readers; `tone` is `:good | :warn | :bad` everywhere;
+  `max` fixes a scale (line also `min`), a value beyond it is drawn full and
+  marked; `nil` in a line is a gap, a negative goes below a drawn zero line;
+  a line takes `format` (scale words and the table) and a dashed `target`.
+  Size rules sit AFTER every base rule in `styles/1` — a container query
+  adds no specificity, so a rule placed earlier is silently dead. Bars and columns are HTML; SVG only draws a
   line's geometry, with no text inside it. Lengths travel as `--v` in
   `style` attributes (allowed by a nonce-only CSP's `style-src-attr`).
   Lists show whole rows only. The caller passes numbers for geometry and
   strings for display; colours are theme names. Samples on the kit page.
 - **`PhoenixKitDashboards.Format`** — numbers in the viewer's language:
-  `number/3`, `money/3` (whole units, the symbol where the language puts
-  it), `compact/2` and `compact_money/3` (`€48k`, `48 tuh €`).
+  `number/3`, `money/3` (from minor units — cents, or whole yen — in whole
+  units, the symbol where the language puts it), `compact/2` and
+  `compact_money/3` (`€48k`, `48 tuh €`, up to billions). Grouping uses a
+  real no-break space (U+00A0).
 
 **How a widget is built:**
 

@@ -34,12 +34,12 @@ msgid "Actions"
 msgstr "Tegevused"
 
 #: lib/phoenix_kit_dashboards/web/builder_components.ex:77
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:450
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:454
 #, elixir-autogen, elixir-format
 msgid "Add widgets from the panel on the right."
 msgstr "Lisa vidinaid paremal asuvalt paneelilt."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1408
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1446
 #, elixir-autogen, elixir-format
 msgid "Allow smaller than recommended"
 msgstr "Luba soovitatust väiksem"
@@ -54,12 +54,12 @@ msgstr "Analoog"
 msgid "Body"
 msgstr "Sisu"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:824
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:862
 #, elixir-autogen, elixir-format
 msgid "Bring to front"
 msgstr "Too esiplaanile"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1260
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1298
 #, elixir-autogen, elixir-format
 msgid "Built-in"
 msgstr "Sisseehitatud"
@@ -69,13 +69,13 @@ msgstr "Sisseehitatud"
 msgid "By role"
 msgstr "Rolli järgi"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1446
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1484
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Tühista"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1220
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1258
 #, elixir-autogen, elixir-format
 msgid "Click to add, or drag onto the dashboard"
 msgstr "Klõpsa lisamiseks või lohista töölauale"
@@ -96,12 +96,12 @@ msgstr "Klooni"
 msgid "Cloning…"
 msgstr "Kloonimine…"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1202
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1240
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Sulge"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1394
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1432
 #, elixir-autogen, elixir-format
 msgid "Column"
 msgstr "Veerg"
@@ -237,17 +237,17 @@ msgstr "Detailne (tabel)"
 msgid "Digital"
 msgstr "Digitaalne"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:969
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1007
 #, elixir-autogen, elixir-format
 msgid "Drag to move"
 msgstr "Lohista liigutamiseks"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:885
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:923
 #, elixir-autogen, elixir-format
 msgid "Drag to resize"
 msgstr "Lohista suuruse muutmiseks"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1412
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1450
 #, elixir-autogen, elixir-format
 msgid "Drops this widget's minimum size to 1×1 — it may render cramped below the recommended size."
 msgstr "Vähendab selle vidina miinimumsuuruse 1×1-ni — alla soovitatud suuruse võib kuvamine olla kitsas."
@@ -284,8 +284,8 @@ msgstr "Ruudustik"
 msgid "Grid (responsive)"
 msgstr "Ruudustik (kohanduv)"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1348
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1383
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1386
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1421
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Kõrgus"
@@ -388,13 +388,13 @@ msgstr "Piksel (vaba lõuend)"
 msgid "Reloaded — this dashboard was just edited elsewhere."
 msgstr "Laaditi uuesti — seda töölauda muudeti just mujal."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:867
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:905
 #: lib/phoenix_kit_dashboards/web/places_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Eemalda"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:865
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:903
 #, elixir-autogen, elixir-format
 msgid "Remove this widget?"
 msgstr "Eemaldada see vidin?"
@@ -410,7 +410,7 @@ msgstr "Nimeta ümber"
 msgid "Role"
 msgstr "Roll"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1402
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1440
 #, elixir-autogen, elixir-format
 msgid "Row"
 msgstr "Rida"
@@ -420,13 +420,13 @@ msgstr "Rida"
 msgid "Rows"
 msgstr "Read"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1454
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1492
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:345
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Salvesta"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1451
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1489
 #: lib/phoenix_kit_dashboards/web/dashboard_form_live.ex:342
 #, elixir-autogen, elixir-format
 msgid "Saving…"
@@ -437,12 +437,12 @@ msgstr "Salvestamine…"
 msgid "Select a module…"
 msgstr "Vali moodul…"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:835
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:873
 #, elixir-autogen, elixir-format
 msgid "Send to back"
 msgstr "Saada tahaplaanile"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:856
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:894
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Seaded"
@@ -467,12 +467,12 @@ msgstr "Näita mooduli seadistuse/statistika andmeid, mida PhoenixKiti moodul pa
 msgid "Show timezone"
 msgstr "Näita ajavööndit"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1331
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1369
 #, elixir-autogen, elixir-format
 msgid "Size"
 msgstr "Suurus"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1330
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1368
 #, elixir-autogen, elixir-format
 msgid "Size & position (px)"
 msgstr "Suurus ja asukoht (px)"
@@ -482,8 +482,8 @@ msgstr "Suurus ja asukoht (px)"
 msgid "The linked dashboard no longer exists."
 msgstr "Lingitud töölauda enam ei eksisteeri."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:449
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:567
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:453
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:587
 #, elixir-autogen, elixir-format
 msgid "This dashboard has no widgets yet."
 msgstr "Sellel töölaual pole veel vidinaid."
@@ -513,12 +513,12 @@ msgstr "Ajavorming"
 msgid "Timezone"
 msgstr "Ajavöönd"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1418
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1456
 #, elixir-autogen, elixir-format
 msgid "Tip: drag the bottom-right corner to resize."
 msgstr "Vihje: lohista suuruse muutmiseks paremat alanurka."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1420
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1458
 #, elixir-autogen, elixir-format
 msgid "Tip: drag the widget by its grip to any cell; drag the bottom-right corner to resize."
 msgstr "Vihje: lohista vidinat käepideme abil suvalisse lahtrisse; suuruse muutmiseks lohista paremat alanurka."
@@ -529,7 +529,7 @@ msgstr "Vihje: lohista vidinat käepideme abil suvalisse lahtrisse; suuruse muut
 msgid "Title"
 msgstr "Pealkiri"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1044
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Unknown widget"
 msgstr "Tundmatu vidin"
@@ -540,8 +540,8 @@ msgstr "Tundmatu vidin"
 msgid "Untitled Dashboard"
 msgstr "Nimetu töölaud"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:847
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1323
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:885
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1361
 #, elixir-autogen, elixir-format
 msgid "View"
 msgstr "Vaade"
@@ -551,12 +551,12 @@ msgstr "Vaade"
 msgid "Visibility"
 msgstr "Nähtavus"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1196
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1234
 #, elixir-autogen, elixir-format
 msgid "Widget catalog"
 msgstr "Vidinate kataloog"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1304
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1342
 #, elixir-autogen, elixir-format
 msgid "Widget settings"
 msgstr "Vidina seaded"
@@ -566,18 +566,18 @@ msgstr "Vidina seaded"
 msgid "Widgets"
 msgstr "Vidinad"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1340
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1375
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1378
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1413
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Laius"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1355
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1393
 #, elixir-autogen, elixir-format
 msgid "X"
 msgstr "X"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1362
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1400
 #, elixir-autogen, elixir-format
 msgid "Y"
 msgstr "Y"
@@ -593,7 +593,7 @@ msgstr "Sul pole sellele töölauale ligipääsu."
 msgid "You no longer have access to this dashboard."
 msgstr "Sul pole enam sellele töölauale ligipääsu."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:847
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:885
 #, elixir-autogen, elixir-format
 msgid "click to cycle"
 msgstr "klõpsa vahetamiseks"
@@ -623,7 +623,7 @@ msgstr "jagatud"
 msgid "stats"
 msgstr "näitajat"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1051
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1089
 #, elixir-autogen, elixir-format
 msgid "unavailable (module disabled or access restricted)."
 msgstr "pole saadaval (moodul on välja lülitatud või ligipääs piiratud)."
@@ -659,7 +659,7 @@ msgstr "Isiklikku töölauda ei saa teistele näidata. Vali jagatud töölaud."
 msgid "A role"
 msgstr "Roll"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1551
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1589
 #, elixir-autogen, elixir-format
 msgid "A specific one"
 msgstr "Kindel valik"
@@ -696,7 +696,7 @@ msgstr "Töölaud"
 msgid "Done"
 msgstr "Valmis"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1565
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1603
 #, elixir-autogen, elixir-format
 msgid "Each person sees their own."
 msgstr "Igaüks näeb enda oma."
@@ -713,7 +713,7 @@ msgstr "Muuda paigutust"
 msgid "Everyone"
 msgstr "Kõik"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1562
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1600
 #, elixir-autogen, elixir-format
 msgid "Follows whichever page this dashboard is shown on."
 msgstr "Järgib lehte, millel seda töölauda kuvatakse."
@@ -723,7 +723,7 @@ msgstr "Järgib lehte, millel seda töölauda kuvatakse."
 msgid "For your role"
 msgstr "Sinu rolli jaoks"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1550
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1588
 #, elixir-autogen, elixir-format
 msgid "Mine"
 msgstr "Minu oma"
@@ -743,12 +743,12 @@ msgstr "Ükski moodul ei paku veel töölauale kohta."
 msgid "Nothing shown here — people see this module's normal page."
 msgstr "Siin ei kuvata midagi — kasutajad näevad selle mooduli tavalist lehte."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1146
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1184
 #, elixir-autogen, elixir-format
 msgid "Only changes what you see here."
 msgstr "Muudab ainult seda, mida sina siin näed."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1168
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1206
 #, elixir-autogen, elixir-format
 msgid "Pick a %{subject}"
 msgstr "Vali %{subject}"
@@ -781,7 +781,7 @@ msgstr "Vali roll."
 msgid "Places"
 msgstr "Kohad"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1131
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1169
 #, elixir-autogen, elixir-format
 msgid "Preview as"
 msgstr "Eelvaade kui"
@@ -796,7 +796,7 @@ msgstr "Prioriteet"
 msgid "Show it here"
 msgstr "Kuva see siin"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1095
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1133
 #, elixir-autogen, elixir-format
 msgid "Shown when this dashboard is on a page with a %{subject}."
 msgstr "Kuvatakse siis, kui see töölaud on lehel, millel on %{subject}."
@@ -816,7 +816,7 @@ msgstr "See ei õnnestunud. Proovi uuesti."
 msgid "That place no longer exists."
 msgstr "Seda kohta enam ei ole."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1549
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1587
 #, elixir-autogen, elixir-format
 msgid "The one this page is about"
 msgstr "See, millest see leht räägib"
@@ -826,7 +826,7 @@ msgstr "See, millest see leht räägib"
 msgid "This place already shows a dashboard for that audience."
 msgstr "Selles kohas on sellele sihtrühmale juba töölaud määratud."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1557
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1595
 #, elixir-autogen, elixir-format
 msgid "Which one"
 msgstr "Milline"
@@ -883,7 +883,7 @@ msgstr "Kuvatakse"
 msgid "nowhere yet"
 msgstr "veel mitte kusagil"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:1092
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:1130
 #, elixir-autogen, elixir-format
 msgid "Shown when this dashboard is on a page that provides what it needs."
 msgstr "Kuvatakse siis, kui see töölaud on lehel, mis annab talle vajaliku."
@@ -1032,8 +1032,8 @@ msgstr "Sul pole õigust seda töölauda muuta."
 msgid "You don't have permission to share dashboards."
 msgstr "Sul pole õigust töölaudu jagada."
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:489
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:640
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:493
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:667
 #, elixir-autogen, elixir-format
 msgid "%{count} column"
 msgid_plural "%{count} columns"
@@ -1117,7 +1117,7 @@ msgstr "Kairo"
 msgid "Chicago"
 msgstr "Chicago"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:629
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:656
 #, elixir-autogen, elixir-format
 msgid "Computer"
 msgstr "Arvuti"
@@ -1304,7 +1304,7 @@ msgstr "Tellimused"
 msgid "Paris"
 msgstr "Pariis"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:631
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:658
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "Telefon"
@@ -1531,7 +1531,7 @@ msgstr "Sul pole õigust vidinate komplekti avada."
 msgid "Your time"
 msgstr "Sinu aeg"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:489
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:493
 #, elixir-autogen, elixir-format
 msgid "a widget stays where you drop it; what it lands on moves down"
 msgstr "vidin jääb sinna, kuhu selle lased; see, mille peale see langeb, liigub alla"
@@ -1541,7 +1541,7 @@ msgstr "vidin jääb sinna, kuhu selle lased; see, mille peale see langeb, liigu
 msgid "full"
 msgstr "täis"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:630
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:657
 #, elixir-autogen, elixir-format
 msgid "iPad"
 msgstr "iPad"
@@ -1551,17 +1551,17 @@ msgstr "iPad"
 msgid "on screens from"
 msgstr "ekraanidel alates"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:645
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:672
 #, elixir-autogen, elixir-format
 msgid "shown on screens from %{px}px"
 msgstr "näidatakse ekraanidel alates %{px}px"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:644
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:671
 #, elixir-autogen, elixir-format
 msgid "shown on the narrowest screens"
 msgstr "näidatakse kõige kitsamatel ekraanidel"
 
-#: lib/phoenix_kit_dashboards/web/builder_components.ex:646
+#: lib/phoenix_kit_dashboards/web/builder_components.ex:673
 #, elixir-autogen, elixir-format
 msgid "shown only when chosen"
 msgstr "näidatakse ainult valimisel"
@@ -1581,12 +1581,17 @@ msgstr "Vaheta töölauda"
 msgid "Dashboard actions"
 msgstr "Töölaua toimingud"
 
-#: lib/phoenix_kit_dashboards/charts.ex:101
+#: lib/phoenix_kit_dashboards/charts.ex:130
 #, elixir-autogen, elixir-format
 msgid "better"
 msgstr "parem"
 
-#: lib/phoenix_kit_dashboards/charts.ex:101
+#: lib/phoenix_kit_dashboards/charts.ex:130
 #, elixir-autogen, elixir-format
 msgid "worse"
 msgstr "halvem"
+
+#: lib/phoenix_kit_dashboards/charts.ex:219
+#, elixir-autogen, elixir-format
+msgid "over"
+msgstr "üle"

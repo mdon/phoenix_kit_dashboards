@@ -357,7 +357,6 @@ defmodule PhoenixKitDashboards.Web.KitLive do
       {"line · two series", :line,
        %{
          frame: "New and handed over",
-         top: "60",
          x:
            months
            |> Enum.with_index()
@@ -383,8 +382,50 @@ defmodule PhoenixKitDashboards.Web.KitLive do
                  {"2026-0560-3", "Peeter Pärn · Furniture", {"Measurement", "badge-info"},
                   "due in 13 days", nil}
                ] do
-             %{key: n, title: n, detail: who, badge: b, value: val, tone: tone}
+             %{key: n, title: n, detail: who, badge: b, display: val, tone: tone}
            end
+       }},
+      {"progress · toward a target", :progress,
+       %{
+         frame: "Invoiced this month",
+         label: "Invoiced this month",
+         value: 605,
+         max: 800,
+         target: 700,
+         display: "€605k",
+         max_display: "of €700k",
+         target_display: "Target €700k",
+         note: "22 days in"
+       }},
+      {"progress · over", :progress,
+       %{
+         frame: "Workshop capacity",
+         label: "Booked this week",
+         value: 46,
+         max: 40,
+         display: "46",
+         max_display: "of 40 slots",
+         color: "warning",
+         tone: :bad
+       }},
+      {"line · gaps, below zero, a target", :line,
+       %{
+         frame: "Margin per month",
+         target: 40,
+         target_label: "Target",
+         format: &"#{&1}k",
+         x:
+           months
+           |> Enum.with_index()
+           |> Enum.map(fn {m, i} -> %{label: m, minor: rem(i, 3) != 0} end),
+         series: [
+           %{
+             label: "Margin",
+             color: "primary",
+             values: [32, 41, 18, -12, nil, 26, 38, 44, 51, -6, 22, 35],
+             display: "35k"
+           }
+         ]
        }}
     ]
   end
@@ -401,7 +442,18 @@ defmodule PhoenixKitDashboards.Web.KitLive do
     do: ~H"<.columns items={@data.items} legend={@data[:legend] || []} />"
 
   defp chart_sample(%{kind: :line} = assigns),
-    do: ~H"<.line series={@data.series} x={@data.x} top={@data.top} />"
+    do: ~H"""
+    <.line
+      series={@data.series}
+      x={@data.x}
+      format={@data[:format]}
+      target={@data[:target]}
+      target_label={@data[:target_label]}
+    />
+    """
+
+  defp chart_sample(%{kind: :progress} = assigns),
+    do: ~H"<.progress {Map.drop(@data, [:frame])} />"
 
   defp chart_sample(%{kind: :rows} = assigns), do: ~H"<.rows items={@data.items} />"
 

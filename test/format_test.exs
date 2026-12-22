@@ -5,7 +5,7 @@ defmodule PhoenixKitDashboards.FormatTest do
 
   doctest Format
 
-  @nb " "
+  @nb "\u00A0"
 
   test "grouping and the decimal mark follow the language" do
     assert Format.number(1_234_567, "en") == "1,234,567"
@@ -30,9 +30,16 @@ defmodule PhoenixKitDashboards.FormatTest do
     assert Format.compact(1_000, "en") == "1k"
     assert Format.compact(48_400, "en") == "48k"
     assert Format.compact(3_400_000, "en") == "3.4M"
+    # Chosen by the ROUNDED value: never "1,000k" or "10.0k".
+    assert Format.compact(999_600, "en") == "1M"
+    assert Format.compact(9_960, "en") == "10k"
+    assert Format.compact(999.6, "en") == "1k"
+    assert Format.compact(2_500_000_000, "en") == "2.5B"
+    assert Format.compact(1_000_000_000, "et") == "1#{@nb}mld"
     assert Format.compact(1_200, "et") == "1,2#{@nb}tuh"
     assert Format.compact(3_400_000, "ru") == "3,4#{@nb}млн"
     assert Format.compact_money(4_840_000, "en") == "€48k"
+    assert Format.money(1_234, "en", "JPY") == "JPY1,234"
     assert Format.compact_money(4_840_000, "et") == "48#{@nb}tuh#{@nb}€"
   end
 end

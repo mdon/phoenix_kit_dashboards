@@ -11,7 +11,7 @@ defmodule PhoenixKitDashboards.Format do
   and GBP), no decimals in money (an overview reads whole euros).
   """
 
-  @nbsp " "
+  @nbsp "\u00A0"
 
   @doc ~s{The base language of a locale (`"et-EE"` → `"et"`).}
   def lang(locale \\ nil) do
@@ -28,7 +28,7 @@ defmodule PhoenixKitDashboards.Format do
       iex> PhoenixKitDashboards.Format.number(12345, "en")
       "12,345"
       iex> PhoenixKitDashboards.Format.number(12345.5, "et", 1)
-      "12 345,5"
+      "12\u00A0345,5"
   """
   def number(n, locale \\ nil, decimals \\ 0)
   def number(nil, _locale, _decimals), do: ""
@@ -59,20 +59,20 @@ defmodule PhoenixKitDashboards.Format do
   end
 
   @doc """
-  Money from cents, in whole units: `€12,345` in English, `12 345 €` in
+  Money from minor units (cents; yen and the like have none), in whole units: `€12,345` in English, `12 345 €` in
   Estonian and Russian.
   """
   def money(cents, locale \\ nil, currency \\ "EUR")
   def money(nil, _locale, _currency), do: ""
 
   def money(cents, locale, currency) do
-    amount = number(round(cents / 100), locale)
+    amount = number(round(cents / minor(currency)), locale)
     place(amount, locale, currency)
   end
 
   @doc """
   A short form for a small box: `950`, `1.2k`, `48k`, `3.4M` in English,
-  `1,2 tuh`, `3,4 mln` in Estonian, `1,2 тыс.`, `3,4 млн` in Russian.
+  `1,2 tuh`, `3,4 mln`, `1,2 mld` in Estonian, `1,2 тыс.`, `3,4 млн` in Russian.
   """
   def compact(n, locale \\ nil)
   def compact(nil, _locale), do: ""
@@ -81,12 +81,16 @@ defmodule PhoenixKitDashboards.Format do
     l = lang(locale)
     abs = abs(n)
 
+    # Each step is chosen by the value as it will be ROUNDED, so 999,600 is
+    # "1M", not "1,000k".
     cond do
-      abs < 1000 -> number(n, locale)
-      abs < 10_000 -> number(n / 1000, locale, 1) |> trim_zero(l) |> suffix(:k, l)
-      abs < 1_000_000 -> number(round(n / 1000), locale) |> suffix(:k, l)
-      abs < 10_000_000 -> number(n / 1_000_000, locale, 1) |> trim_zero(l) |> suffix(:m, l)
-      true -> number(round(n / 1_000_000), locale) |> suffix(:m, l)
+      round(abs) < 1000 -> number(n, locale)
+      abs < 9_950 -> number(n / 1000, locale, 1) |> trim_zero(l) |> suffix(:k, l)
+      abs < 999_500 -> number(round(n / 1000), locale) |> suffix(:k, l)
+      abs < 9_950_000 -> number(n / 1_000_000, locale, 1) |> trim_zero(l) |> suffix(:m, l)
+      abs < 999_500_000 -> number(round(n / 1_000_000), locale) |> suffix(:m, l)
+      abs < 9_950_000_000 -> number(n / 1_000_000_000, locale, 1) |> trim_zero(l) |> suffix(:b, l)
+      true -> number(round(n / 1_000_000_000), locale) |> suffix(:b, l)
     end
   end
 
@@ -95,7 +99,7 @@ defmodule PhoenixKitDashboards.Format do
   def compact_money(nil, _locale, _currency), do: ""
 
   def compact_money(cents, locale, currency),
-    do: place(compact(round(cents / 100), locale), locale, currency)
+    do: place(compact(round(cents / minor(currency)), locale), locale, currency)
 
   # ── internals ───────────────────────────────────────────────────────
 
@@ -108,6 +112,10 @@ defmodule PhoenixKitDashboards.Format do
   defp suffix(s, :m, "et"), do: s <> @nbsp <> "mln"
   defp suffix(s, :k, "ru"), do: s <> @nbsp <> "тыс."
   defp suffix(s, :m, "ru"), do: s <> @nbsp <> "млн"
+  defp suffix(s, :b, "en"), do: s <> "B"
+  defp suffix(s, :b, "et"), do: s <> @nbsp <> "mld"
+  defp suffix(s, :b, "ru"), do: s <> @nbsp <> "млрд"
+  defp suffix(s, :b, _), do: s <> "B"
   defp suffix(s, :k, _), do: s <> "k"
   defp suffix(s, :m, _), do: s <> "M"
 
@@ -129,6 +137,12 @@ defmodule PhoenixKitDashboards.Format do
         amount <> @nbsp <> symbol
     end
   end
+
+  # Minor units per whole unit: 100 for most currencies, 1 for those with
+  # none (the amount arrives in minor units either way).
+  @no_minor ~w(JPY KRW ISK CLP VND XOF XAF)
+  defp minor(code) when code in @no_minor, do: 1
+  defp minor(_), do: 100
 
   defp symbol("EUR"), do: "€"
   defp symbol("USD"), do: "$"

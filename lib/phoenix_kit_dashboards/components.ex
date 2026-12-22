@@ -90,7 +90,7 @@ defmodule PhoenixKitDashboards.Components do
           <.frame_state state={@state} message={@state_message} />
         <% end %>
       </div>
-      <div :for={foot <- @footer} class="pk-wf-foot shrink-0 px-3 pb-2.5">
+      <div :for={foot <- @footer} :if={@state == :ok} class="pk-wf-foot shrink-0 px-3 pb-2.5">
         <.link
           :if={foot[:href]}
           navigate={foot[:href]}
