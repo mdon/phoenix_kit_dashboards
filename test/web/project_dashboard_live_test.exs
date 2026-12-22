@@ -419,7 +419,7 @@ defmodule PhoenixKitDashboards.Web.ProjectDashboardLiveTest do
 
       # The note's 10 rows, at a real 25px each — no spare drop rows when
       # viewed (rows are only as many as the widgets take), no 80vh box.
-      assert html =~ "grid-auto-rows: 25px"
+      assert html =~ "grid-auto-rows: var(--pk-row, 25px)"
       assert html =~ "--pk-r2: 1 / span 10;"
       refute html =~ "vh, "
       refute html =~ ~s(class="flex flex-col overflow-hidden rounded-lg border border-base-200")

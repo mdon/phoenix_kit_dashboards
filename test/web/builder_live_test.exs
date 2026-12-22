@@ -170,7 +170,7 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       # with zero extra DOM.
       {:ok, view, html} = live(conn, "/en/admin/dashboards/#{dashboard.uuid}")
       assert html =~ "radial-gradient"
-      assert html =~ "background-size: calc(100% / 64) 25px"
+      assert html =~ "background-size: calc(100% / 64) var(--pk-row, 25px)"
 
       refute render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
       assert render_click(view, "toggle_grid_lines", %{}) =~ "radial-gradient"
@@ -193,17 +193,17 @@ defmodule PhoenixKitDashboards.Web.BuilderLiveTest do
       # extent plus a growing band; columns divide the width.
       assert html =~ ~s(data-row-px="25")
       assert html =~ "grid-template-columns: repeat(64, minmax(0, 1fr))"
-      assert html =~ "grid-template-rows: repeat(30, 25px)"
+      assert html =~ "grid-template-rows: repeat(30, var(--pk-row, 25px))"
 
       # A drop low on the board does not make it taller (Max, 2026-12-13).
       html = render_hook(view, "move_widget_grid", %{"id" => note, "x" => 0, "y" => 8})
-      assert html =~ "grid-template-rows: repeat(30, 25px)"
+      assert html =~ "grid-template-rows: repeat(30, var(--pk-row, 25px))"
 
       # Rows is a setting; a widget lower than the asked height keeps the board that tall.
       html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "48"})
-      assert html =~ "grid-template-rows: repeat(48, 25px)"
+      assert html =~ "grid-template-rows: repeat(48, var(--pk-row, 25px))"
       html = render_change(view, "set_dims", %{"cols" => "64", "rows" => "10"})
-      assert html =~ "grid-template-rows: repeat(28, 25px)"
+      assert html =~ "grid-template-rows: repeat(28, var(--pk-row, 25px))"
       refute html =~ "pk-grid-scale-canvas"
 
       # The phone is its own size now (a tab), not a one-column stack.
