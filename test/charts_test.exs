@@ -107,6 +107,14 @@ defmodule PhoenixKitDashboards.ChartsTest do
     end
   end
 
+  test "a figure's trend runs edge to edge; a line chart's points sit over their slots" do
+    assert Charts.points([0, 5, 10], 10, :edge) == "0.0,100.0 50.0,50.0 100.0,0.0"
+    assert Charts.points([0, 10], 10) == "25.0,100.0 75.0,0.0"
+
+    html = render_component(&Charts.stat/1, label: "L", value: "1", trend: [1, 2, 3])
+    assert html =~ ~s(points="0.0,)
+  end
+
   test "nice_max rounds a scale up to a readable step just above the data" do
     assert Charts.nice_max(0) == 1
     assert Charts.nice_max(7) == 8

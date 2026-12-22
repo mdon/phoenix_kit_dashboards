@@ -105,8 +105,8 @@ defmodule PhoenixKitDashboards.Charts do
         <span class="pk-stat-words">{@note}</span>
       </span>
       <svg :if={@trend} class="pk-stat-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path class="pk-line-area" d={area_path(@trend)} />
-        <polyline class="pk-line-stroke" points={points(@trend)} />
+        <path class="pk-line-area" d={area_path(@trend, nil, :edge)} />
+        <polyline class="pk-line-stroke" points={points(@trend, nil, :edge)} />
       </svg>
     </div>
     """
@@ -362,25 +362,34 @@ defmodule PhoenixKitDashboards.Charts do
   # Points centred in n equal steps, so they sit over HTML labels laid out
   # in n equal columns.
   @doc false
-  def points(values, scale \\ nil) do
+  #
+  # `align`: `:slot` puts each point in the middle of its own slot, over a
+  # label (the line chart); `:edge` runs from the very left to the very
+  # right (a figure's trend, flush with the text above it).
+  def points(values, scale \\ nil, align \\ :slot) do
     scale = scale || nice_max(Enum.max(values, fn -> 0 end))
-    n = max(length(values), 1)
 
     values
     |> Enum.with_index()
     |> Enum.map_join(" ", fn {v, i} ->
-      "#{Float.round((i + 0.5) / n * 100, 2)},#{Float.round(100 - (v || 0) / scale * 100, 2)}"
+      "#{x_at(i, length(values), align)},#{Float.round(100 - (v || 0) / scale * 100, 2)}"
     end)
   end
 
-  defp area_path(values, scale \\ nil)
-  defp area_path([], _scale), do: ""
+  defp x_at(_i, 1, :edge), do: 50.0
+  defp x_at(i, n, :edge), do: Float.round(i / (n - 1) * 100, 2)
+  defp x_at(i, n, :slot), do: Float.round((i + 0.5) / max(n, 1) * 100, 2)
 
-  defp area_path(values, scale) do
+  defp area_path(values, scale, align \\ :slot)
+  defp area_path([], _scale, _align), do: ""
+
+  defp area_path(values, scale, align) do
     n = length(values)
-    first_x = Float.round(0.5 / n * 100, 2)
-    last_x = Float.round((n - 0.5) / n * 100, 2)
-    "M#{first_x},100 L" <> String.replace(points(values, scale), " ", " L") <> " L#{last_x},100 Z"
+    first_x = x_at(0, n, align)
+    last_x = x_at(n - 1, n, align)
+
+    "M#{first_x},100 L" <>
+      String.replace(points(values, scale, align), " ", " L") <> " L#{last_x},100 Z"
   end
 
   # ── CSS ───────────────────────────────────────────────────────────────
