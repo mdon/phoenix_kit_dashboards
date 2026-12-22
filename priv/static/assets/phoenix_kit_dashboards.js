@@ -12,7 +12,7 @@
 //   DashboardResize      — corner resize (cells in grid, px in pixel mode)
 //   DashboardFreeFit / DashboardFitScreen / DashboardFullscreen
 //                        — pixel-canvas fit, fit-to-screen, and fullscreen helpers
-//   DashboardGridFit     — a no-op kept by name (the grid board is plain CSS now)
+//   DashboardGridFit     — grows a grid board's rows to fill a tall window
 //   DashboardVisibility  — reports viewport width so a dashboard mounts fitted
 window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
@@ -523,6 +523,8 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+    pkFitRow: pkFitRow,
+    pkFitRowsFor: pkFitRowsFor,
       rectsOverlap: rectsOverlap,
       fitSpan: fitSpan,
       settle: settle,
@@ -1735,18 +1737,69 @@ window.PhoenixKitDashboardsHooks = window.PhoenixKitDashboardsHooks || {};
     },
   };
 
-  // `DashboardGridFit` — sizes the grid canvas into the pane. Standard 25px
-  // cells: per-axis stretch absorbs the last <=4% (a fitted screen fills
-  // exactly); otherwise the artboard shrinks to fit a smaller pane or floats
-  // centered at natural size in a bigger one — never blown up. Editable at
-  // any scale; re-fits on resize / fullscreen change (both fire the RO).
-  // `DashboardGridFit` — kept as a name only. A grid board used to be a
-  // fixed screenful scaled into its pane (shrunk, or floating with space
-  // around it); it now fills the pane's width with real-px rows and grows
-  // downward, which is plain CSS. The hook stays so a page rendered by an
-  // older server still mounts cleanly.
+  // `DashboardGridFit` — a grid board fills its pane's width (CSS) with
+  // 25px rows; on a window taller than a screenful the rows GROW (never
+  // shrink) so the board fills the height too, up to 45px (Max,
+  // 2026-12-22: on a tall monitor a third of the page stayed empty under
+  // a one-screen board). A screenful is the size's `rows` (or the widgets'
+  // extent, if lower): `data-fit-rows`, or for the automatic board
+  // `data-fit-sizes` = "min_width:rows,…", the size in force picked by the
+  // board's width exactly as the CSS picks it. Sets `--pk-row` on the pane;
+  // without JavaScript the rows stay 25px.
+  // 25px is the lattice; 45px (1.8×) keeps a widget's shape sane on a
+  // portrait or very tall screen. Literals, not vars: the tests call this
+  // through `module.exports` before the bundle's later lines have run.
+  function pkFitRow(avail, rows) {
+    if (!(rows > 0) || !(avail > 0)) return 25;
+    return Math.max(25, Math.min(45, Math.floor(avail / rows)));
+  }
+
+  function pkFitRowsFor(sizesAttr, boardWidth) {
+    var best = null;
+    String(sizesAttr || "").split(",").forEach(function (pair, i) {
+      var parts = pair.split(":");
+      var min = parseInt(parts[0], 10) || 0;
+      var rows = parseInt(parts[1], 10) || 0;
+      if (i === 0 || boardWidth >= min) best = rows;
+    });
+    return best;
+  }
+
   window.PhoenixKitDashboardsHooks.DashboardGridFit = {
-    mounted() {}
+    mounted() {
+      var self = this;
+      this._fit = function () { self.fit(); };
+      if (window.ResizeObserver) {
+        this._ro = new ResizeObserver(this._fit);
+        this._ro.observe(this.el);
+      }
+      window.addEventListener("resize", this._fit);
+      this.fit();
+    },
+    updated() { this.fit(); },
+    destroyed() {
+      if (this._ro) this._ro.disconnect();
+      window.removeEventListener("resize", this._fit);
+    },
+    fit() {
+      var el = this.el;
+      var grid = el.querySelector(".pk-grid");
+      var board = el.querySelector(".pk-board");
+      var rows = el.hasAttribute("data-fit-sizes")
+        ? pkFitRowsFor(el.getAttribute("data-fit-sizes"), board ? board.offsetWidth : 0)
+        : parseInt(el.getAttribute("data-fit-rows"), 10);
+      if (!grid || !rows) {
+        el.style.removeProperty("--pk-row");
+        return;
+      }
+      // From the grid's top (in the scrolled page or pane) to the window's
+      // bottom, less the pane's own bottom padding and a small margin.
+      var top = grid.getBoundingClientRect().top + el.scrollTop;
+      var pad = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+      var px = pkFitRow(window.innerHeight - top - pad - 12, rows);
+      el.style.setProperty("--pk-row", px + "px");
+      grid.setAttribute("data-row-px", String(px));
+    }
   };
 
   // `DashboardFitScreen` — the Layout bar's "Fit screen" button: report the

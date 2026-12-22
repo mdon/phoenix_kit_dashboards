@@ -415,6 +415,9 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
         items: items,
         cols: entry["cols"],
         rows_shown: rows_shown,
+        # A screenful: the board's rows grow (never shrink) until this many
+        # fill the window's height (`DashboardGridFit`).
+        fit_rows: max(entry["rows"] || 30, extent),
         layout_name: layout_label(entry),
         # The builder shows a size at its own width (Phone at 390px), so what
         # is arranged there is what a phone shows.
@@ -428,6 +431,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       <div
         id={"#{@id_prefix}dashboard-grid-fit"}
         phx-hook="DashboardGridFit"
+        data-fit-rows={!@preview_width && @fit_rows}
         class={[
           "pk-board-pane relative overflow-y-auto",
           (@fill or not @readonly) && "flex-1",
@@ -549,6 +553,18 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
         vars: vars,
         grid_id: grid_id,
         base_id: lead_id,
+        fit_sizes:
+          sizes
+          |> Enum.zip(cells)
+          |> Enum.map_join(",", fn {size, by_id} ->
+            extent =
+              by_id
+              |> Map.values()
+              |> Enum.map(&(&1["y"] + max(Lattice.to_int(&1["h"], 1), 1)))
+              |> Enum.max(fn -> 0 end)
+
+            "#{size["min_width"] || 0}:#{max(size["rows"] || 30, extent)}"
+          end),
         css: auto_css(grid_id, sizes)
       )
 
@@ -557,6 +573,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       <div
         id={"#{@id_prefix}dashboard-grid-fit"}
         phx-hook="DashboardGridFit"
+        data-fit-sizes={@fit_sizes}
         class={["pk-board-pane relative overflow-y-auto", @fill && "flex-1"]}
       >
         <div
@@ -575,7 +592,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
             id={@grid_id}
             data-row-px={Lattice.cell()}
             class="pk-grid relative grid w-full content-start"
-            style={"grid-auto-rows: #{Lattice.cell()}px;#{if @empty, do: " min-height: #{8 * Lattice.cell()}px;"}"}
+            style={"grid-auto-rows: var(--pk-row, #{Lattice.cell()}px);#{if @empty, do: " min-height: #{8 * Lattice.cell()}px;"}"}
           >
             <.widget_card
               :for={{inst, placement} <- @items}
@@ -656,7 +673,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
 
     base =
       "grid-template-columns: repeat(#{cols}, minmax(0, 1fr)); " <>
-        "grid-template-rows: repeat(#{rows}, #{row}px); grid-auto-rows: #{row}px;"
+        "grid-template-rows: repeat(#{rows}, var(--pk-row, #{row}px)); grid-auto-rows: var(--pk-row, #{row}px);"
 
     if show_grid_lines do
       # A dot at each cell corner, not hairlines — at this pitch full lines
@@ -665,7 +682,7 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
 
       base <>
         " background-image: radial-gradient(circle at 1px 1px, #{dot} 1px, transparent 1.4px);" <>
-        " background-size: calc(100% / #{cols}) #{row}px;"
+        " background-size: calc(100% / #{cols}) var(--pk-row, #{row}px);"
     else
       base
     end

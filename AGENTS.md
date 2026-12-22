@@ -415,8 +415,8 @@ made this way and the worked example.
 1. Data in `update/2`; markup from components. Render **every level of
    detail** and let `@container pkw (min-width: …) and (min-height: …)` rules
    reveal it by the box's REAL size — never server arithmetic on `size.w`
-   (a column's width changes with the screen). `size.h` rows are exact (25px)
-   if a widget needs it.
+   (a column's width changes with the screen). `size.h` counts rows: 25px each, grown up to 45px when
+   the board fills a tall window (`DashboardGridFit`), so never derive pixels from it.
 2. Type grows with the box (`cqh` / `cqw`) between a readable floor and a
    ceiling; detail appears and disappears at breakpoints, the text never
    shrinks below the floor.
@@ -637,7 +637,7 @@ like flakiness. `PGPOOL` bounds the pool (default
 
 | Feature | Invariant that must hold | Guide |
 |---|---|---|
-| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward; every grid write settles the layout through `Grid.settle/3` (free placement: what a widget lands on moves down, nothing moves up; Tidy up is `Grid.pack_up/2`), and the JS preview runs the same `settle`/`packUp` against the same cases (`test/js/settle_cases.json`); layouts are screen sizes (Computer, iPad, Phone, custom), a viewer's board picks one by its width in CSS, and an unarranged size is derived from Computer (widths scaled, flowed into rows that fill the width: `Dashboards.flow_rows/4`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
+| Grid + pixel canvas, named layouts, drag/resize hooks | A grid board fills its pane's width (columns divide it) with real 25px rows and grows downward (on a window taller than the size's screenful, `DashboardGridFit` grows the rows up to 45px so the board fills the height); every grid write settles the layout through `Grid.settle/3` (free placement: what a widget lands on moves down, nothing moves up; Tidy up is `Grid.pack_up/2`), and the JS preview runs the same `settle`/`packUp` against the same cases (`test/js/settle_cases.json`); layouts are screen sizes (Computer, iPad, Phone, custom), a viewer's board picks one by its width in CSS, and an unarranged size is derived from Computer (widths scaled, flowed into rows that fill the width: `Dashboards.flow_rows/4`); hooks are enhancement only and both types stay operable with JavaScript off. | [`dev_docs/guides/2026-09-08-layout-model.md`](dev_docs/guides/2026-09-08-layout-model.md) |
 
 ## Versioning & releases
 
