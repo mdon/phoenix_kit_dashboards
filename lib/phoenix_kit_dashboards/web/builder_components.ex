@@ -494,6 +494,9 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
             "a widget stays where you drop it; what it lands on moves down"
           )}
         </div>
+        <script nonce={PhoenixKitDashboards.Web.CSP.nonce(:script)}>
+          <%= Phoenix.HTML.raw(fit_now_js()) %>
+        </script>
       </div>
     </div>
     """
@@ -608,6 +611,13 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
             />
           </div>
         </div>
+        <%!-- First paint: size the rows now, not after the live connection
+        (Max, 2026-12-22: the board opened squished, then stretched a second
+        or two later). `DashboardGridFit` does the same from then on;
+        morphdom never runs this tag again. --%>
+        <script nonce={PhoenixKitDashboards.Web.CSP.nonce(:script)}>
+          <%= Phoenix.HTML.raw(fit_now_js()) %>
+        </script>
       </div>
     </div>
     """
@@ -664,6 +674,17 @@ defmodule PhoenixKitDashboards.Web.BuilderComponents do
       end
 
     "#{layout_label(entry)} · #{cols} · #{screen}"
+  end
+
+  # The first-paint twin of `DashboardGridFit.fit/0` (the bundle loads only
+  # once the page is live): from its own pane, size the rows before the
+  # browser paints. Same rule: grow from 25px up to 45px until the size's
+  # screenful fills the window; never shrink.
+  @doc false
+  def fit_now_js do
+    """
+    (function(p){try{var g=p&&p.querySelector('.pk-grid');if(!g)return;var b=p.querySelector('.pk-board');    var r=parseInt(p.getAttribute('data-fit-rows'),10);var z=p.getAttribute('data-fit-sizes');    if(z){var w=b?b.offsetWidth:0;z.split(',').forEach(function(x,i){var q=x.split(':');    if(i===0||w>=(parseInt(q[0],10)||0))r=parseInt(q[1],10)||0;});}    if(!r)return;var a=innerHeight-g.getBoundingClientRect().top-p.scrollTop-(parseFloat(getComputedStyle(p).paddingBottom)||0)-12;    var px=Math.max(25,Math.min(45,Math.floor(a/r)));if(!(px>0))return;    p.style.setProperty('--pk-row',px+'px');g.setAttribute('data-row-px',String(px));}catch(e){}})(document.currentScript&&document.currentScript.parentElement);
+    """
   end
 
   # The board's column template and real-px rows, plus (optionally) the cell
